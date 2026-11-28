@@ -135,6 +135,19 @@ recorded before 2026-11-23 (commit 10f0996) used the Q♠-breaks-hearts rule eve
   with a bb2d763 build. For near-identical players they help: Killer V8 with a Shoot shift of ±4 vs V8
   ×0.64–0.69, as good as 2.1–2.4 times the games.
 
+- `readbench`, `readmodes` and `packcheck` measure and check Hearts.Train's reads from the sample stores.
+  Reads that miss the file cache serialize per file, so batch times depend on how much of the stores (23.6 GB
+  for game-level iteration 1) fits in RAM. `packcheck` checks `readPacked` and `unpackEncodings` against
+  `readSample`.
+- `fitcheck <store folder> <samples> <model> ...` measures how well a model fits its own training samples, by
+  leader score: MSE against predicting zero, correlation, and best-action hits against chance.
+- `scalecheck <store folder> <samples> <epochs> <scale> ...` trains a fresh network on the GPU with regrets
+  multiplied by each scale. It showed why the first game-level model learned nothing (2026-11-28): game-level
+  regrets (RMS about 0.024 per output) are too small for the trainer's settings, and ×100 fixes it, as
+  Hearts.Train now does. Late-game samples dominate the loss: leaders at 80–99 are 20% of samples, 49% of MSE.
+- `lambda <seed> <games>` tabulates the win chance a point of deal-level payoff is worth, by leader score, to
+  choose λ for a blended payoff ΔW + λ·d. Not yet run.
+
 A difference of 0.01 in win rate needs about 10,000 games to see, and 40,000 to trust. Duplicate deals
 don't change that unless the two players are nearly the same.
 

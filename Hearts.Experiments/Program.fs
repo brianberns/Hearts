@@ -1,4 +1,4 @@
-/// Experiments with Hearts players.
+﻿/// Experiments with Hearts players.
 ///
 ///    bench <model> <games> [torch threads]
 ///        times the model, model at South vs three Killer, at 1, 2, 4, 8 and all cores' threads, and checks
@@ -26,6 +26,21 @@
 ///    duplicate <seed> <games>
 ///        how much duplicate deals narrow a win rate's error bar: Gemini and Killer Hearts V8, each vs three
 ///        of the other
+///    readbench <store folder> <samples>
+///        how fast Hearts.Train's samples can be read and prepared: the trainer's own path stage by stage,
+///        the drive's limits without the file cache, and a pipeline that reads each sample in one call and
+///        unpacks its encoding on the GPU
+///    readmodes <store folder> <samples>
+///        the same random sample reads through handles opened in different ways (cached or not, async or
+///        not, shared by threads or not), to find what limits scattered reads
+///    packcheck <store folder> <samples>
+///    fitcheck <store folder> <samples> <model> ...
+///    scalecheck <store folder> <samples> <epochs> <scale> ...
+///    lambda <seed> <games>
+///        tabulates the win chance a point of deal-level payoff is worth, by leader score, to choose λ
+///        for a blended payoff ΔW + λ·d
+///        checks AdvantageSampleStore.readPacked and unpackEncodings against readSample on the CPU, and times
+///        both
 module Hearts.Experiments.Program
 
 open System
@@ -46,8 +61,14 @@ let main argv =
         | [| "benchmark"; model; seed; games |] -> Benchmark.run model (int seed) (int games); 0
         | args when args.Length >= 3 && args[0] = "tune" -> Tune.run (int args[1]) (int args[2]) (List.ofArray args[3..]); 0
         | [| "duplicate"; seed; games |] -> Duplicate.run (int seed) (int games); 0
+        | [| "readbench"; folder; samples |] -> ReadBench.run folder (int samples); 0
+        | [| "readmodes"; folder; samples |] -> ReadModes.run folder (int samples); 0
+        | [| "packcheck"; folder; samples |] -> PackCheck.run folder (int samples); 0
+        | args when args.Length >= 4 && args[0] = "fitcheck" -> FitCheck.run args[1] (int args[2]) args[3..]; 0
+        | args when args.Length >= 5 && args[0] = "scalecheck" -> ScaleCheck.run args[1] (int args[2]) (int args[3]) (args[4..] |> Array.map float32); 0
+        | [| "lambda"; seed; games |] -> Lambda.run (int seed) (int games); 0
         | [| "gpu"; model; games; rounds |] -> Gpu.run model (int games) (int rounds) false; 0
         | [| "gpu"; model; games; rounds; "scoped" |] -> Gpu.run model (int games) (int rounds) true; 0
         | _ ->
-            eprintfn "usage: Hearts.Experiments bench <model> <games> [torch threads] | phase0 <production model> <weakened model> <games> | gpu <model> <games> <rounds> [scoped] | benchmark <model> <seed> <games> | wdata <model> <seed> <games> <output.csv> | wfit <data.csv> <output.pt> <epochs> | wexact <data.csv> <gamescore | empirical> [output.bin] | wcurve <data.csv> <table.bin> <steps> [form ...] | tune <seed> <games> [variation ...] | duplicate <seed> <games>"
+            eprintfn "usage: Hearts.Experiments bench <model> <games> [torch threads] | phase0 <production model> <weakened model> <games> | gpu <model> <games> <rounds> [scoped] | benchmark <model> <seed> <games> | wdata <model> <seed> <games> <output.csv> | wfit <data.csv> <output.pt> <epochs> | wexact <data.csv> <gamescore | empirical> [output.bin] | wcurve <data.csv> <table.bin> <steps> [form ...] | tune <seed> <games> [variation ...] | duplicate <seed> <games> | readbench <store folder> <samples> | readmodes <store folder> <samples> | packcheck <store folder> <samples> | fitcheck <store folder> <samples> <model> ... | scalecheck <store folder> <samples> <epochs> <scale> ..."
             1
