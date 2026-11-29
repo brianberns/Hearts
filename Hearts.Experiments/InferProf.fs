@@ -61,7 +61,7 @@ module InferProf =
         let chunk = all[0 .. n - 1]
         printfn $"{all.Length} info sets from {numDeals} deals; timing a chunk of {n}"
 
-        printfn "As now, on one thread:"
+        printfn "Before 8bceb92, on one thread:"
         let encodings = time "encode" (fun () -> chunk |> Array.map Encoding.encode)
         let floats = time "toFloat32Array" (fun () -> encodings |> Array.map Encoding.toFloat32Array)
         let grid = time "array2D" (fun () -> array2D floats)
@@ -104,3 +104,40 @@ module InferProf =
             use t = flat.reshape(int64 n, int64 packedSize)
             (Encoding.unpackMany t).Dispose())
         printfn $"  host bytes per chunk: floats {int64 n * int64 Model.inputSize * 4L / 1_000_000L} MB (twice: jagged + 2D), packed {packed.Length / 1_000_000} MB"
+
+        printfn "Since 8bceb92 (Encoding.pack and unpackMany; the first timing includes JIT warm-up):"
+        let packedNow =
+            time "encode + Encoding.pack, in parallel, concat" (fun () ->
+                chunk |> Array.Parallel.map (Encoding.encode >> Encoding.pack) |> Array.concat)
+        time "encode + Encoding.pack, on one thread" (fun () ->
+            chunk |> Array.map (Encoding.encode >> Encoding.pack) |> ignore)
+
+            // checks: Encoding.pack against the stores' packing before 8bceb92 (chunks of 8, low bit
+            // first), and unpackMany against toFloat32Array, the model's input before 8bceb92
+        let oldPack (encoding : Encoding) =
+            [|
+                for chunk in Array.chunkBySize 8 encoding do
+                    (0uy, Array.indexed chunk)
+                        ||> Array.fold (fun byte (i, flag) -> if flag then byte ||| (1uy <<< i) else byte)
+            |]
+        let packMismatches =
+            encodings |> Array.Parallel.map (fun e -> Encoding.pack e <> oldPack e) |> Array.filter id |> Array.length
+        printfn $"  Encoding.pack differs from the old packing in {packMismatches} of {n} encodings"
+        use packedTensor = torch.tensor(packedNow, ReadOnlySpan [| int64 n; int64 Encoding.packedSize |])
+        use unpacked = Encoding.unpackMany packedTensor
+        let flags = unpacked.contiguous().data<float32>().ToArray()
+        let old = Array.concat floats
+        let inputMismatches = Seq.zip flags old |> Seq.filter (fun (a, b) -> a <> b) |> Seq.length
+        printfn $"  unpackMany differs from toFloat32Array in {inputMismatches} of {old.Length} inputs (shape {unpacked.shape[0]} x {unpacked.shape[1]})"
+
+        printfn "Repeats:"
+        for _ in 1 .. 3 do
+            time "encode + Encoding.pack, in parallel, concat" (fun () ->
+                chunk |> Array.Parallel.map (Encoding.encode >> Encoding.pack) |> Array.concat) |> ignore
+            time "encode + packInto (loop), in parallel" (fun () ->
+                let buf = Array.zeroCreate<byte> (n * packedSize)
+                Array.Parallel.iteri (fun i infoSet -> packInto (Encoding.encode infoSet) buf (i * packedSize)) chunk
+                buf) |> ignore
+            time "encode only, in parallel" (fun () -> chunk |> Array.Parallel.map Encoding.encode) |> ignore
+            time "Encoding.pack only, in parallel (pre-encoded)" (fun () -> encodings |> Array.Parallel.map Encoding.pack) |> ignore
+        printfn $"  server GC: {System.Runtime.GCSettings.IsServerGC}"
