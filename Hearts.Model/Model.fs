@@ -1,8 +1,11 @@
 ﻿namespace Hearts.Model
 
+open System
+
 open TorchSharp
 open type torch
 open type torch.nn
+open FSharp.Core.Operators   // reclaim "float32" and other F# operators
 
 open PlayingCards
 open Hearts
@@ -105,18 +108,26 @@ module AdvantageModel =
     /// Gets advantages for the given info sets.
     let getAdvantages infoSets (model : AdvantageModel) =
         assert(not model.training)
+
         use _ = torch.no_grad()
-        use input =
-            let encoded =
-                let isGameLevel = model.IsGameLevel
-                infoSets
-                    |> Array.map (fun infoSet ->
-                        let infoSet =
-                            if isGameLevel then infoSet
-                            else { infoSet with GameScore = Score.zero }   // deal-level player doesn't see actual game score
-                        infoSet
-                            |> Encoding.encode
-                            |> Encoding.toFloat32Array)
-                    |> array2D
-            tensor(encoded, device = model.Device)
+
+            // pack encoded info sets
+        let isGameLevel = model.IsGameLevel
+        let packed =
+            infoSets
+                |> Array.Parallel.map (fun infoSet ->
+                    let infoSet =
+                        if isGameLevel then infoSet
+                        else { infoSet with GameScore = Score.zero }   // deal-level player doesn't see actual game score
+                    infoSet |> Encoding.encode |> Encoding.pack)
+                |> Array.concat
+
+            // move packed encodings to GPU, and unpack them there
+        use packedInput =
+            tensor(
+                packed,
+                ReadOnlySpan [| int64 infoSets.Length; int64 Encoding.packedSize |],
+                device = model.Device)
+        use input = Encoding.unpackMany packedInput
+
         input --> model

@@ -67,14 +67,13 @@ module Strategy =
                         TorchSharp.torch.CPU, disposeAfter=true)
                 use accessor = advantages.data<float32>()
                 accessor.ToArray()
-            [|
-                for iRow, infoSet in Seq.indexed infoSets do
+            infoSets
+                |> Array.Parallel.mapi (fun iRow infoSet ->
                     let iStart = iRow * nCols
                     data[iStart .. iStart + nCols - 1]
                         |> DenseVector.ofSeq
                         |> toNarrow infoSet.LegalActions
-                        |> matchRegrets
-            |]
+                        |> matchRegrets)
 
         else Array.empty
 
