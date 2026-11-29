@@ -145,6 +145,12 @@ recorded before 2026-11-23 (commit 10f0996) used the Q♠-breaks-hearts rule eve
   multiplied by each scale. It showed why the first game-level model learned nothing (2026-11-28): game-level
   regrets (RMS about 0.024 per output) are too small for the trainer's settings, and ×100 fixes it, as
   Hearts.Train now does. Late-game samples dominate the loss: leaders at 80–99 are 20% of samples, 49% of MSE.
+- `genprof <deals>` and `inferprof <deals>` profile Hearts.Generate without a model or GPU. `genprof`
+  drives one batch of deals with random strategies (the tree's shape doesn't depend on them) and counts the
+  info sets that need a strategy: about 142,000 per deal at iteration 2 (2026-11-29). `inferprof` times the
+  CPU steps of batch inference on a 50,000-row chunk: 1.34 s on one thread (encode, float arrays, `array2D`,
+  tensor), about 90% of a batch's time, against about 0.15 s packed to bits in parallel. Its first torch
+  call loads libtorch (about 4 s), so don't read the first run's tensor time.
 - `lambda <seed> <games>` tabulates the win chance a point of deal-level payoff is worth, by leader score, to
   choose λ for a blended payoff ΔW + λ·d. Not yet run.
 

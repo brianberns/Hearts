@@ -24,6 +24,8 @@
     <Compile Include="FitCheck.fs" />
     <Compile Include="ScaleCheck.fs" />
     <Compile Include="Lambda.fs" />
+    <Compile Include="InferProf.fs" />
+    <Compile Include="GenProf.fs" />
     <Compile Include="Program.fs" />
   </ItemGroup>
 

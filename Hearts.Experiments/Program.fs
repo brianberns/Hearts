@@ -67,6 +67,8 @@ let main argv =
         | args when args.Length >= 4 && args[0] = "fitcheck" -> FitCheck.run args[1] (int args[2]) args[3..]; 0
         | args when args.Length >= 5 && args[0] = "scalecheck" -> ScaleCheck.run args[1] (int args[2]) (int args[3]) (args[4..] |> Array.map float32); 0
         | [| "lambda"; seed; games |] -> Lambda.run (int seed) (int games); 0
+        | [| "inferprof"; deals |] -> InferProf.run (int deals); 0
+        | [| "genprof"; deals |] -> GenProf.run (int deals); 0
         | [| "gpu"; model; games; rounds |] -> Gpu.run model (int games) (int rounds) false; 0
         | [| "gpu"; model; games; rounds; "scoped" |] -> Gpu.run model (int games) (int rounds) true; 0
         | _ ->
