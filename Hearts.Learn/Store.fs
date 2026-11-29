@@ -7,6 +7,7 @@ open System.IO
 open Microsoft.Win32.SafeHandles
 
 open MathNet.Numerics.LinearAlgebra
+
 open TorchSharp
 
 open Hearts.Model
@@ -150,34 +151,45 @@ module AdvantageSampleStore =
 
                         // write padding
                     for _ = pairs.Length to maxActionCount - 1 do
-                        Byte.MaxValue
+                        Byte.MaxValue   // dummy index
                         yield! BitConverter.GetBytes(0f)
                 |]
             RandomAccess.Write(handle, buf, fileOffset)
 
-        /// Reads regrets, starting at the given offset in the
+        /// Unpacks regrets, starting at the given offset in the
         /// given buffer, into the given row of the given array.
-        let readInto (buf : byte[]) offset (regrets : float32[]) iRow =
+        let unpackInto (buf : byte[]) offset (regrets : float32[]) iRow =
+
+                // prefill range in destination array with zeros
             Array.Fill(
                 regrets, 0f, iRow * Model.outputSize, Model.outputSize)
+
             for j = 0 to maxActionCount - 1 do
+
+                    // read regret index and value from buffer
                 let pos = offset + j * entrySize
                 let i = buf[pos]
                 let regret = BitConverter.ToSingle(buf, pos + 1)
+
+                    // write regret value to destination array
                 if regret = 0f then
-                    assert(i = Byte.MaxValue)
+                    assert(i = Byte.MaxValue)   // padding
                 else
                     regrets[iRow * Model.outputSize + int i] <- regret
 
         /// Reads regrets from the given file.
         let read (handle : SafeFileHandle) (fileOffset : int64) =
+
+                // read packed regrets into buffer
             let buf = Array.zeroCreate<byte> packedSize
             let nBytesRead =
                 RandomAccess.Read(handle, buf, fileOffset)
             assert(nBytesRead = packedSize)
+
+                // unpack regrets into vector
             let regrets =
                 Array.zeroCreate<float32> Model.outputSize
-            readInto buf 0 regrets 0
+            unpackInto buf 0 regrets 0
             DenseVector.ofArray regrets
 
     /// Number of bytes in a sample's packed encoding: one bit per
@@ -300,7 +312,7 @@ module AdvantageSampleStore =
             buf, 0,
             encodings, iRow * Encoding.packedSize,
             Encoding.packedSize)
-        Regrets.readInto buf Encoding.packedSize regrets iRow
+        Regrets.unpackInto buf Encoding.packedSize regrets iRow
 
     /// Unpacks the given packed encodings (one row of
     /// packedEncodingSize bytes per sample) into rows of 0s and
