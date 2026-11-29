@@ -327,16 +327,24 @@ module AdvantageSampleStore =
     /// 1s, on the encodings' device.
     let unpackEncodings (packed : torch.Tensor) =
         let device = packed.device
-        use masks =   // bit i of each byte is input i of its 8
+
+            // [1, 1, 8] tensor holding 1, 2, 4, ..., 128
+        use masks =
             torch.tensor([| for i in 0 .. 7 -> 1uy <<< i |], device = device)
                 .reshape(1L, 1L, 8L)
-        use zero = torch.tensor(0uy, device = device)
+
+            // [n, bytes] -> [n, bytes, 1] -> [n, bytes, 8], where n is the # of encodings to unpack
         use bytes = packed.unsqueeze(-1)
         use bits = bytes.bitwise_and(masks)
+
+            // masked bits (e.g. 64) -> bools (e.g. true) -> floats (e.g. 1.0)
+        use zero = torch.tensor(0uy, device = device)
         use flags = bits.ne(zero)
         use floats = flags.to_type(torch.ScalarType.Float32)
+
+            // [n, bytes, 8] -> [n, bytes * 8], then trim padding
         use rows = floats.reshape(packed.shape[0], -1L)
-        rows.narrow(1, 0L, int64 Model.inputSize)   // trim padding
+        rows.narrow(1, 0L, int64 Model.inputSize)
 
     /// Appends the given samples to the end of the given store.
     let appendSamples samples store =
