@@ -65,7 +65,7 @@ module Settings =
             NumDealsPerIteration = 20_000
 #endif
             DealBatchSize = 25
-            InferenceBatchSize = 50_000
+            InferenceBatchSize = 25_000
             SampleBranchRate = 0.23
             GameLevelPayoff = isGameLevel
             HiddenSize = AdvantageModel.standardHiddenSize
