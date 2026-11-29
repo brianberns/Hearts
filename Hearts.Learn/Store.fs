@@ -292,26 +292,34 @@ module AdvantageSampleStore =
     /// Reads the sample at the given index in the given store, in
     /// one read, into the given row of the given arrays: its packed
     /// encoding as is (packedEncodingSize bytes per row), and its
-    /// regrets decoded (Model.outputSize per row). Faster than
-    /// readSample, for training.
+    /// regrets unpacked (Model.outputSize per row). Faster than
+    /// readSample.
     let readPacked
         (idx : int64) (encodings : byte[]) regrets iRow store =
         assert(isValid store)
         assert(idx >= 0)
         assert(idx < getSampleCount store)
 
+            // compute file offset where read begins
         let fileOffset =
             int64 Header.packedSize
                 + idx * int64 packedSampleSize
+
+            // read packed sample into buffer
         let buf = Array.zeroCreate<byte> packedSampleSize
         withReadHandle store (fun handle ->
             let nBytesRead =
                 RandomAccess.Read(handle, buf, fileOffset)
             assert(nBytesRead = packedSampleSize))
+
+            // copy sample's packed encoding into given encodings array
+            // without unpacking it
         Buffer.BlockCopy(
             buf, 0,
             encodings, iRow * Encoding.packedSize,
             Encoding.packedSize)
+
+            // unpack sample's regrets into given regrets array
         Regrets.unpackInto buf Encoding.packedSize regrets iRow
 
     /// Unpacks the given packed encodings (one row of
