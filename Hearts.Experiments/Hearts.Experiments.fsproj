@@ -18,6 +18,12 @@
     <Compile Include="WExact.fs" />
     <Compile Include="WCurve.fs" />
     <Compile Include="Duplicate.fs" />
+    <Compile Include="ReadBench.fs" />
+    <Compile Include="ReadModes.fs" />
+    <Compile Include="PackCheck.fs" />
+    <Compile Include="FitCheck.fs" />
+    <Compile Include="ScaleCheck.fs" />
+    <Compile Include="Lambda.fs" />
     <Compile Include="Program.fs" />
   </ItemGroup>
 
@@ -28,7 +34,9 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\Hearts.Generate\Hearts.Generate.fsproj" />
     <ProjectReference Include="..\Hearts.Heuristic\Hearts.Heuristic.fsproj" />
+    <ProjectReference Include="..\Hearts.Learn\Hearts.Learn.fsproj" />
     <ProjectReference Include="..\Hearts.Model\Hearts.Model.fsproj" />
   </ItemGroup>
 
