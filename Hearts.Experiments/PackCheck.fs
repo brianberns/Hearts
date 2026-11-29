@@ -25,7 +25,7 @@ let run folder nSamples =
 
         // packed, as the trainer reads them
     let readPacked (pairs : struct (int * int64)[]) =
-        let encodings = Array.zeroCreate<byte> (pairs.Length * AdvantageSampleStore.packedEncodingSize)
+        let encodings = Array.zeroCreate<byte> (pairs.Length * Encoding.packedSize)
         let regrets = Array.zeroCreate<float32> (pairs.Length * Model.outputSize)
         let weights = Array.zeroCreate<float32> pairs.Length
         pairs
@@ -38,8 +38,8 @@ let run folder nSamples =
     let check = pairs ()
     let encodings, regrets, weights = readPacked check
     use packed =
-        torch.tensor(encodings, ReadOnlySpan [| int64 nSamples; int64 AdvantageSampleStore.packedEncodingSize |])
-    use inputs = AdvantageSampleStore.unpackEncodings packed
+        torch.tensor(encodings, ReadOnlySpan [| int64 nSamples; int64 Encoding.packedSize |])
+    use inputs = Encoding.unpackMany packed
     let shape = inputs.shape
     let inputs' = inputs.contiguous().data<float32>().ToArray()
     let mismatches =

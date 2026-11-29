@@ -20,7 +20,7 @@ module AdvantageModel =
     /// sample.
     type private SubBatch =
         {
-            /// Packed encodings, AdvantageSampleStore.packedEncodingSize
+            /// Packed encodings, Encoding.packedSize
             /// bytes per row.
             Encodings : byte[]
 
@@ -45,7 +45,7 @@ module AdvantageModel =
                 {
                     Encodings =
                         Array.zeroCreate
-                            (n * AdvantageSampleStore.packedEncodingSize)
+                            (n * Encoding.packedSize)
                     Regrets = Array.zeroCreate (n * Model.outputSize)
                     Weights = Array.zeroCreate n
                 }
@@ -139,10 +139,10 @@ module AdvantageModel =
                 samples.Encodings,
                 ReadOnlySpan [|
                     n
-                    int64 AdvantageSampleStore.packedEncodingSize
+                    int64 Encoding.packedSize
                 |],
                 device = settings.Device)
-        use inputs = AdvantageSampleStore.unpackEncodings packed
+        use inputs = Encoding.unpackMany packed
 
             // move unpacked regrets to GPU
         use targets =

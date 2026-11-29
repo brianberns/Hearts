@@ -102,5 +102,5 @@ module InferProf =
         time "uint8 tensor (CPU) + unpackEncodings" (fun () ->
             use flat = torch.tensor(packed : byte[])
             use t = flat.reshape(int64 n, int64 packedSize)
-            (Hearts.Learn.AdvantageSampleStore.unpackEncodings t).Dispose())
+            (Encoding.unpackMany t).Dispose())
         printfn $"  host bytes per chunk: floats {int64 n * int64 Model.inputSize * 4L / 1_000_000L} MB (twice: jagged + 2D), packed {packed.Length / 1_000_000} MB"

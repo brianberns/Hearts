@@ -20,13 +20,13 @@ let run folder nSamples (modelPaths : string[]) =
         Directory.GetFiles(folder, "AdvantageSamples-*.bin") |> Array.sort |> Array.map AdvantageSampleStore.openRead
     let rng = Random(5)
     let pairs = Array.init nSamples (fun _ -> let i = rng.Next(stores.Length) in struct (i, rng.NextInt64(stores[i].Count)))
-    let encodings = Array.zeroCreate<byte> (nSamples * AdvantageSampleStore.packedEncodingSize)
+    let encodings = Array.zeroCreate<byte> (nSamples * Encoding.packedSize)
     let targets = Array.zeroCreate<float32> (nSamples * Model.outputSize)
     pairs |> Array.Parallel.iteri (fun iRow (struct (iStore, iSample)) ->
         AdvantageSampleStore.readPacked iSample encodings targets iRow stores[iStore])
     for store in stores do store.Dispose()
-    use packed = torch.tensor(encodings, ReadOnlySpan [| int64 nSamples; int64 AdvantageSampleStore.packedEncodingSize |])
-    use inputs = AdvantageSampleStore.unpackEncodings packed
+    use packed = torch.tensor(encodings, ReadOnlySpan [| int64 nSamples; int64 Encoding.packedSize |])
+    use inputs = Encoding.unpackMany packed
     let flags = inputs.contiguous().data<float32>().ToArray()
 
         // leader's game score, binned by 20

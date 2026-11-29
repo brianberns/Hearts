@@ -85,29 +85,18 @@ module AdvantageSampleStore =
 
     module private Encoding =
 
-        /// Number of bytes in a packed encoding.
-        let packedSize =
-            (Model.inputSize + 7) / 8   // round up
-
         /// Writes the given encoding to the given file.
         let write handle fileOffset (encoding : Encoding) =
             assert(encoding.Length = Model.inputSize)
-            let buf =
-                [|
-                    for chunk in Array.chunkBySize 8 encoding do   // 8 bits/byte
-                        (0uy, Array.indexed chunk)
-                            ||> Array.fold (fun byte (i, flag) ->
-                                if flag then byte ||| (1uy <<< i)
-                                else byte)
-                |]
-            RandomAccess.Write(handle, buf, fileOffset)
+            let packed = Encoding.pack encoding
+            RandomAccess.Write(handle, packed, fileOffset)
 
         /// Reads an encoding from the given file.
         let read handle fileOffset : Encoding =
-            let buf = Array.zeroCreate<byte> packedSize
+            let buf = Array.zeroCreate<byte> Encoding.packedSize
             let nBytesRead =
                 RandomAccess.Read(handle, buf, fileOffset)
-            assert(nBytesRead = packedSize)
+            assert(nBytesRead = Encoding.packedSize)
             buf
                 |> Array.collect (fun byte ->
                     Array.init 8 (fun i ->      // 8 bits/byte
@@ -191,10 +180,6 @@ module AdvantageSampleStore =
                 Array.zeroCreate<float32> Model.outputSize
             unpackInto buf 0 regrets 0
             DenseVector.ofArray regrets
-
-    /// Number of bytes in a sample's packed encoding: one bit per
-    /// input, low bit first.
-    let packedEncodingSize = Encoding.packedSize
 
     /// Number of bytes in a serialized sample.
     let private packedSampleSize =
@@ -321,30 +306,6 @@ module AdvantageSampleStore =
 
             // unpack sample's regrets into given regrets array
         Regrets.unpackInto buf Encoding.packedSize regrets iRow
-
-    /// Unpacks the given packed encodings (one row of
-    /// packedEncodingSize bytes per sample) into rows of 0s and
-    /// 1s, on the encodings' device.
-    let unpackEncodings (packed : torch.Tensor) =
-        let device = packed.device
-
-            // [1, 1, 8] tensor holding 1, 2, 4, ..., 128
-        use masks =
-            torch.tensor([| for i in 0 .. 7 -> 1uy <<< i |], device = device)
-                .reshape(1L, 1L, 8L)
-
-            // [n, bytes] -> [n, bytes, 1] -> [n, bytes, 8], where n is the # of encodings to unpack
-        use bytes = packed.unsqueeze(-1)
-        use bits = bytes.bitwise_and(masks)
-
-            // masked bits (e.g. 64) -> bools (e.g. true) -> floats (e.g. 1.0)
-        use zero = torch.tensor(0uy, device = device)
-        use flags = bits.ne(zero)
-        use floats = flags.to_type(torch.ScalarType.Float32)
-
-            // [n, bytes, 8] -> [n, bytes * 8], then trim padding
-        use rows = floats.reshape(packed.shape[0], -1L)
-        rows.narrow(1, 0L, int64 Model.inputSize)
 
     /// Appends the given samples to the end of the given store.
     let appendSamples samples store =

@@ -21,7 +21,7 @@ let run folder nSamples nEpochs (scales : float32[]) =
         Directory.GetFiles(folder, "AdvantageSamples-*.bin") |> Array.sort |> Array.map AdvantageSampleStore.openRead
     let rng = Random(6)
     let pairs = Array.init nSamples (fun _ -> let i = rng.Next(stores.Length) in struct (i, rng.NextInt64(stores[i].Count)))
-    let encodings = Array.zeroCreate<byte> (nSamples * AdvantageSampleStore.packedEncodingSize)
+    let encodings = Array.zeroCreate<byte> (nSamples * Encoding.packedSize)
     let targets = Array.zeroCreate<float32> (nSamples * Model.outputSize)
     let stopwatch = Stopwatch.StartNew()
     pairs |> Array.Parallel.iteri (fun iRow (struct (iStore, iSample)) ->
@@ -31,11 +31,11 @@ let run folder nSamples nEpochs (scales : float32[]) =
 
     let nHold = 20000
     let nTrain = nSamples - nHold
-    use packedAll = torch.tensor(encodings, ReadOnlySpan [| int64 nSamples; int64 AdvantageSampleStore.packedEncodingSize |], device = device)
+    use packedAll = torch.tensor(encodings, ReadOnlySpan [| int64 nSamples; int64 Encoding.packedSize |], device = device)
     use targetsAll = torch.tensor(targets, ReadOnlySpan [| int64 nSamples; int64 Model.outputSize |], device = device)
     use packedTrain = packedAll.narrow(0, 0L, int64 nTrain)
     use targetsTrain = targetsAll.narrow(0, 0L, int64 nTrain)
-    use holdInputs = AdvantageSampleStore.unpackEncodings (packedAll.narrow(0, int64 nTrain, int64 nHold))
+    use holdInputs = Encoding.unpackMany (packedAll.narrow(0, int64 nTrain, int64 nHold))
     let holdTargets = targets[nTrain * Model.outputSize ..]
     let batchSize = 50000L
 
@@ -55,7 +55,7 @@ let run folder nSamples nEpochs (scales : float32[]) =
                 let n = min batchSize (int64 nTrain - start)
                 use idx = perm.narrow(0, start, n)
                 use packed = packedTrain.index_select(0, idx)
-                use inputs = AdvantageSampleStore.unpackEncodings packed
+                use inputs = Encoding.unpackMany packed
                 use raw = targetsTrain.index_select(0, idx)
                 use t = raw * scale
                 optimizer.zero_grad()
