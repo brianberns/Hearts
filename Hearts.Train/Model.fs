@@ -122,10 +122,17 @@ module AdvantageModel =
         if settings.GameLevelPayoff then 100f else 1f
 
     /// Computes loss for the given samples.
+    (*
+     * Performance optimization: Unpacked encodings are large, so
+     * it takes too long to unpack them on the CPU and then move
+     * them to the GPU. Instead, we move the packed encodings
+     * to the GPU and unpack them there. Regrets are small, so
+     * they can be unpacked on the CPU before moving them.
+     *)
     let private getLoss settings model (samples : SubBatch)
         (criterion : Loss<Tensor, Tensor, Tensor>) =
 
-            // move to GPU, and unpack encodings there
+            // move encodings to GPU, and unpack them there
         let n = int64 samples.Length
         use packed =
             tensor(
@@ -136,11 +143,15 @@ module AdvantageModel =
                 |],
                 device = settings.Device)
         use inputs = AdvantageSampleStore.unpackEncodings packed
+
+            // move unpacked regrets to GPU
         use targets =
             tensor(
                 samples.Regrets,
                 ReadOnlySpan [| n; int64 Model.outputSize |],
                 device = settings.Device)
+
+            // move weights to GPU
         use weights =
             tensor(
                 samples.Weights,
