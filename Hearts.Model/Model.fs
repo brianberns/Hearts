@@ -113,7 +113,7 @@ module AdvantageModel =
 
             // pack encoded info sets
         let isGameLevel = model.IsGameLevel
-        let packed =
+        let packedEncodings =
             infoSets
                 |> Array.Parallel.map (fun infoSet ->
                     let infoSet =
@@ -122,12 +122,14 @@ module AdvantageModel =
                     infoSet |> Encoding.encode |> Encoding.pack)
                 |> Array.concat
 
-            // move packed encodings to GPU, and unpack them there
+            // move packed encodings to GPU, unpack them there, and invoke model
         use packedInput =
             tensor(
-                packed,
-                ReadOnlySpan [| int64 infoSets.Length; int64 Encoding.packedSize |],
+                packedEncodings,
+                ReadOnlySpan [|
+                    int64 infoSets.Length
+                    int64 Encoding.packedSize
+                |],
                 device = model.Device)
         use input = Encoding.unpackMany packedInput
-
         input --> model
