@@ -56,7 +56,7 @@ type Settings =
 module Settings =
 
     /// Creates default settings.
-    let create writer =
+    let create isGameLevel writer =
         {
             Rules = Rules.arena
 #if DEBUG
@@ -67,7 +67,7 @@ module Settings =
             DealBatchSize = 25
             InferenceBatchSize = 50_000
             SampleBranchRate = 0.23
-            GameLevelPayoff = true
+            GameLevelPayoff = isGameLevel
             HiddenSize = AdvantageModel.standardHiddenSize
             NumHiddenLayers = 4
             Device = torch.CUDA

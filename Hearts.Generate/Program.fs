@@ -87,25 +87,33 @@ module Program =
     /// Parses command line arguments.
     let private parse (argv : string[]) =
         match argv.Length with
-            | 0 -> None, 0
+            | 0 -> true, None, 0
             | 1 ->
-                let modelPath = argv[0]
-                let iter =
-                    let chunks =
-                        Path.GetFileNameWithoutExtension(modelPath)   // e.g. "AdvantageModel-Game-i001.pt"
-                            .Split('-')
-                    Int32.Parse(chunks[2][1 ..])
-                Some modelPath, iter
+                match argv[0] with
+                    | "Game" -> true, None, 0
+                    | "Deal" -> false, None, 0
+                    | modelPath ->
+                        let chunks =
+                            Path.GetFileNameWithoutExtension(modelPath)   // e.g. "AdvantageModel-Game-i001.pt"
+                                .Split('-')
+                        let isGameLevel =
+                            match chunks[1] with
+                                | "Game" -> true
+                                | "Deal" -> false
+                                | _ -> failwith "Invalid payoff level"
+                        let iter =
+                            Int32.Parse(chunks[2][1 ..])
+                        isGameLevel, Some modelPath, iter
             | _ -> failwith $"Invalid arguments: {argv}"
 
     /// Generates samples for the given iteration using the given
     /// advantage model.
-    let private run advModelPathOpt iteration =
+    let private run isGameLevel advModelPathOpt iteration =
 
             // get settings
         let settings =
             let writer = TensorBoard.createWriter ()
-            Settings.create writer
+            Settings.create isGameLevel writer
         Settings.write settings
         if settings.Verbose then
             printfn "Settings:"
@@ -167,6 +175,6 @@ module Program =
     [<EntryPoint>]
     let main argv =
         Console.OutputEncoding <- Encoding.UTF8
-        let advModelPathOpt, iter = parse argv
-        run advModelPathOpt (iter + 1)
+        let isGameLevel, advModelPathOpt, iter = parse argv
+        run isGameLevel advModelPathOpt (iter + 1)
         0
