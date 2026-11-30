@@ -241,10 +241,6 @@ One of the few constants I encountered in training a Hearts model is that more s
 
 I stopped at this point, but it's entirely possible that another iteration would produce an even stronger player. There's no way to know how close we are to an actual Nash equilibrium.
 
-# Authorship
-
-Except where noted, all source code and documentation in the original version of this project was written by me (not by generative AI). Subsequent code improvements were made by me and Claude in collaboration. This document was written entirely by me.
-
 # Footnotes
 
 [^1]: I think "hidden information" would have been a better name for these types of games. "Incomplete information" might have also been a good name, but that actually means something [completely different](https://web.stanford.edu/~jdlevin/Econ%20203/Bayesian.pdf). Game theory is confusing sometimes.
