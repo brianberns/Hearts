@@ -71,9 +71,21 @@ Some simplifications to Deep CFR are possible when applying it to Hearts:
 
 ## Adapting Hearts
 
-### Zero-sum, two-player game
+### Zero-Sum, two-player
 
-There are 26 points in each Hearts deal: one point for each Heart card, and thirteen points for the Queen of Spades. To convert Hearts to a zero-sum game, we define a payoff function that subtracts each player's score from the average score of the other players. This ensures that the sum of all payoffs is always zero. For example:
+In order to apply Deep CFR to Hearts, we must consider Hearts as a zero-sum game. In particular, we need to define a function that determines each player's payoff at the end of deal such that all the players' payoffs together sum to zero.
+
+Using such a payoff function, Hearts can be seen as a cutthroat two-player game in which each player is simply trying to maximize their own payoff versus the combined payoff of the other players. It's "me vs. the world".
+
+However, because a game of Hearts ends only when one of the players reaches 100 points, it can sometimes benefit players to cooperate near the end of a game in order to avoid going over the limit. For example, if South is the current low-scorer, and North is near 100 points, East might try to make South take the Queen of Spades instead of giving it to North, which would end the game.
+
+### Deal-level payoff
+
+A deal-level payoff ignores the score of the game entirely and considers only each player's outcome with a particular deal. Under such a payoff function, a player does well in a deal by either taking as few points as possible or (even better) shooting the moon.
+
+Like the [fabled scorpion](https://en.wikipedia.org/wiki/The_Scorpion_and_the_Frog), deal-level players never cooperate, even when it means their own destruction. This approach is nonetheless still good enough to dominate game-aware heuristic players, like *Killer Hearts*, over the course of a full game.[^3]
+
+There are 26 points in each Hearts deal: one point for each Heart card, and thirteen points for the Queen of Spades. To convert a Hearts deal to a zero-sum game, we define a payoff function that subtracts each player's score from the average score of the other players. This ensures that the sum of all deal-level payoffs is always zero. For example:
 
 Seat | Points | Payoff
 :--- | -----: | -----:
@@ -85,15 +97,9 @@ South | 19 | -16⅔
 
 Note that the sign of the payoff is reversed so that taking more points results in a lower payoff. Taking seven or more points in a (non-shoot) deal results in a negative payoff for that player, because the average number of points taken per player is 26/4 = 6½. Shooting the moon has a payoff of 26 points, regardless of whether points are subtracted from the shooter's score or added to the other players' scores. The other players each receive a payoff of -8⅔, which is one third of -26.
 
-Using this payoff function, Hearts can be seen as a cutthroat two-player game in which each player is simply trying to maximize their own payoff versus the combined payoff of the other players. It's "me vs. the world".
+### Game-level payoff
 
-### Non-cooperation
-
-Because a game of Hearts ends only when one of the players reaches 100 points, it can sometimes benefit players to cooperate near the end of a game in order to avoid going over the limit. For example, if South is the current low-scorer, and North is near 100 points, East might try to make South take the Queen of Spades instead of giving it to North, which would end the game.
-
-Modeling this correctly requires a separate game-level payoff function that is not explicitly defined by the rules of Hearts. For example, is it better to play it safe and finish in second place rather than take a big risk and finish last? If two players tie for first place at the end of a game, does this dilute their accomplishments? One simple answer is to reward one point to each winning player (including ties) and no points to the other players. This is the approach taken by *Killer Hearts*. Note that this results in an aggregate win rate of more than 100% due to ties.
-
-In contrast, this project currently ignores the game-level payoff entirely, and focuses only on the score within the current deal. Like the [fabled scorpion](https://en.wikipedia.org/wiki/The_Scorpion_and_the_Frog), players never cooperate, even when it means their own destruction. This approach is nonetheless still good enough to dominate game-aware heuristic players, like *Killer Hearts*, over the course of a full game.[^3]
+Modeling game-level play correctly requires a payoff function that is not explicitly defined by the rules of Hearts. For example, is it better to play it safe and finish in second place rather than take a big risk and finish last? One simple answer is to reward one point to the winning player and no points to the other players. This is the approach taken by *Killer Hearts* and other strong Hearts programs.
 
 # Design
 
