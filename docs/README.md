@@ -101,6 +101,8 @@ Note that the sign of the payoff is reversed so that taking more points results 
 
 Modeling game-level play correctly requires a payoff function that is not explicitly defined by the rules of Hearts. For example, is it better to play it safe and finish in second place rather than take a big risk and finish last? One simple answer is to reward one point to the winning player and no points to the other players. This is the approach taken by *Killer Hearts* and other strong Hearts programs.
 
+*[Insert description here.]*
+
 # Design
 
 ## Card exchange
@@ -119,6 +121,7 @@ An information set contains all information known to a player about the game sta
   * The set of cards passed by the current player so far, if any.
   * The set of cards passed to the current player, if the exchange is over.
 * The set of cards played so far (and which players played them), organized chronologically into tricks.
+* The score of the game at the start of the deal.
 
 From an information set, one can deduce:
 
@@ -127,6 +130,7 @@ From an information set, one can deduce:
   * The number of points taken so far by each player in the deal.
   * The set of unplayed cards.
   * The set of legal actions available to the current player.
+  * The current score of the game.
 
 ## Neural network
 
