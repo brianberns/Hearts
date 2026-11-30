@@ -58,23 +58,34 @@ Until recently, there were few strong Hearts-playing programs, and the ones that
 
 There are several aspects of Hearts that make it particularly difficult to master for both computers and humans. For example, a good Hearts player cannot focus on just minimizing points taken. They must also be able to "shoot the moon" when possible, and try to prevent other players from shooting the moon. Balancing these goals requires a great deal of acumen.
 
-Hearts is also difficult because players must work on two different levels at once: the deal level and the game level. Early in a game, a player can concentrate mainly on the current deal, without much consideration of the score of the game. Towards the end of the game, however, the overal score takes on an overriding importance, and there are times when a good player should sacrifce deal-level performance for the sake of the game-level outcome. (For example, by deliberately taking points when not the low-scorer to prevent the high-scorer from going over 100 points, which would end the game.)
+Hearts is also difficult because it operates on two different levels at the same time: the deal level and the game level. Early in a game, a player can concentrate mainly on the current deal, without much consideration of the score of the game. Towards the end of the game, however, the overal score takes on an overriding importance, and there are times when a good player should sacrifce deal-level performance for the sake of the game-level outcome. (For example, by deliberately taking points when not the low-scorer to prevent the high-scorer from going over 100 points, which would end the game.)
 
 Although Hearts is neither a two-player nor a zero-sum game, this project serves as a demonstration that it is nonetheless still a good candidate for Deep CFR, with some adaptations.
 
 ## Simplifying Deep CFR
 
-Several simplifications to Deep CFR are possible when applying it to Hearts:
+Some simplifications to Deep CFR are possible when applying it to Hearts:
 
 1. Since Hearts strategy is the same for all players, there is no need to train a separate model for each player. Instead, all players can share the same model.
 2. Because misdirection and bluffing are not a major part of Hearts strategy, the "tail chasing" behavior of CFR described above is not a concern. Empirical results show that the strategy network converges directly on an approximate Nash equilibrium after fewer than ten iterations. There is no need to train a separate network on the average strategy.[^2]
-3. For the same reason, training data from earlier iterations is less important for keeping the strategy evolution "on track" to a Nash equilibrium. Instead of reservoir sampling, we can train the next iteration using data generated only by recent iterations.[^3] This can speed up the training phase considerably.
 
 ## Adapting Hearts
 
-### Zero-sum, two-player game
+### Zero-Sum, two-player
 
-There are 26 points in each Hearts deal: one point for each Heart card, and thirteen points for the Queen of Spades. To convert Hearts to a zero-sum game, we define a payoff function that subtracts each player's score from the average score of the other players. This ensures that the sum of all payoffs is always zero. For example:
+In order to apply Deep CFR to Hearts, we must consider Hearts as a zero-sum game. In particular, we need to define a function that determines each player's payoff at the end of deal such that all the players' payoffs together sum to zero.
+
+Using such a payoff function, Hearts can be seen as a cutthroat two-player game in which each player is simply trying to maximize their own payoff versus the combined payoff of the other players. It's "me vs. the world".
+
+However, because a game of Hearts ends only when one of the players reaches 100 points, it can sometimes benefit players to cooperate near the end of a game in order to avoid going over the limit. For example, if South is the current low-scorer, and North is near 100 points, East might try to make South take the Queen of Spades instead of giving it to North, which would end the game.
+
+### Deal-level payoff
+
+A deal-level payoff ignores the score of the game entirely and considers only each player's outcome with a particular deal. Under such a payoff function, a player does well in a deal by either taking as few points as possible or (even better) shooting the moon.
+
+Like the [fabled scorpion](https://en.wikipedia.org/wiki/The_Scorpion_and_the_Frog), deal-level players never cooperate, even when it means their own destruction. This approach is nonetheless still good enough to dominate game-aware heuristic players, like *Killer Hearts*, over the course of a full game.[^3]
+
+There are 26 points in each Hearts deal: one point for each Heart card, and thirteen points for the Queen of Spades. To convert a Hearts deal to a zero-sum game, we define a payoff function that subtracts each player's score from the average score of the other players. This ensures that the sum of all deal-level payoffs is always zero. For example:
 
 Seat | Points | Payoff
 :--- | -----: | -----:
@@ -86,15 +97,11 @@ South | 19 | -16⅔
 
 Note that the sign of the payoff is reversed so that taking more points results in a lower payoff. Taking seven or more points in a (non-shoot) deal results in a negative payoff for that player, because the average number of points taken per player is 26/4 = 6½. Shooting the moon has a payoff of 26 points, regardless of whether points are subtracted from the shooter's score or added to the other players' scores. The other players each receive a payoff of -8⅔, which is one third of -26.
 
-Using this payoff function, Hearts can be seen as a cutthroat two-player game in which each player is simply trying to maximize their own payoff versus the combined payoff of the other players. It's "me vs. the world".
+### Game-level payoff
 
-### Non-cooperation
+Modeling game-level play correctly requires a payoff function that is not explicitly defined by the rules of Hearts. For example, is it better to play it safe and finish in second place rather than take a big risk and finish last? One simple answer is to reward one point to the winning player and no points to the other players. This is the approach taken by *Killer Hearts* and other strong Hearts programs.
 
-Because a game of Hearts ends only when one of the players reaches 100 points, it can sometimes benefit players to cooperate near the end of a game in order to avoid going over the limit. For example, if South is the current low-scorer, and North is near 100 points, East might try to make South take the Queen of Spades instead of giving it to North, which would end the game.
-
-Modeling this correctly requires a separate game-level payoff function that is not explicitly defined by the rules of Hearts. For example, is it better to play it safe and finish in second place rather than take a big risk and finish last? If two players tie for first place at the end of a game, does this dilute their accomplishments? One simple answer is to reward one point to each winning player (including ties) and no points to the other players. This is the approach taken by *Killer Hearts*. Note that this results in an aggregate win rate of more than 100% due to ties.
-
-In contrast, this project currently ignores the game-level payoff entirely, and focuses only on the score within the current deal. Like the [fabled scorpion](https://en.wikipedia.org/wiki/The_Scorpion_and_the_Frog), players never cooperate, even when it means their own destruction. This approach is nonetheless still good enough to dominate game-aware heuristic players, like *Killer Hearts*, over the course of a full game.[^4]
+*[Insert description here.]*
 
 # Design
 
@@ -114,6 +121,7 @@ An information set contains all information known to a player about the game sta
   * The set of cards passed by the current player so far, if any.
   * The set of cards passed to the current player, if the exchange is over.
 * The set of cards played so far (and which players played them), organized chronologically into tricks.
+* The score of the game at the start of the deal.
 
 From an information set, one can deduce:
 
@@ -122,6 +130,7 @@ From an information set, one can deduce:
   * The number of points taken so far by each player in the deal.
   * The set of unplayed cards.
   * The set of legal actions available to the current player.
+  * The current score of the game.
 
 ## Neural network
 
@@ -149,7 +158,7 @@ Note that some information is lost in this encoding, such as the order of cards 
 
 Outputs are encoded as a vector of 52 floating point numbers, representing the value (aka regret, utility, advantage) of passing/playing each card in the deck.
 
-To convert this output to a strategy, illegal actions are ignored, and the remaining values are normalized to sum to 1.0 ("regret matching"). An action can then be chosen by sampling this probability vector non-deterministically.[^5]
+To convert this output to a strategy, illegal actions are ignored, and the remaining values are normalized to sum to 1.0 ("regret matching"). An action can then be chosen by sampling this probability vector non-deterministically.[^4]
 
 ### Structure
 
@@ -167,7 +176,7 @@ My background is in software development, not game theory or machine learning, s
 
 ## Programming language
 
-F# is my preferred programming language and I chose to use it for the implementation. As a functional programming language, F# is well-suited for the generation of sample data, which is essentially a black box that takes the current strategy model as input and emits sample data generated by playing that model against itself. Training the next iteration of the strategy model from that sample data was a bit more of a reach in F#, but fortunately I found [TorchSharp](https://github.com/dotnet/TorchSharp) to be an adequate .NET stand-in for PyTorch.[^6] I was even able to write the Hearts web application's user interface in F# by compiling it to browser-friendly JavaScript using [Fable](https://fable.io/). This allowed the app client and server to share the same core Hearts library code and communicate seamlessly over the web.
+F# is my preferred programming language and I chose to use it for the implementation. As a functional programming language, F# is well-suited for the generation of sample data, which is essentially a black box that takes the current strategy model as input and emits sample data generated by playing that model against itself. Training the next iteration of the strategy model from that sample data was a bit more of a reach in F#, but fortunately I found [TorchSharp](https://github.com/dotnet/TorchSharp) to be an adequate .NET stand-in for PyTorch.[^5] I was even able to write the Hearts web application's user interface in F# by compiling it to browser-friendly JavaScript using [Fable](https://fable.io/). This allowed the app client and server to share the same core Hearts library code and communicate seamlessly over the web.
 
 ## Code organization
 
@@ -177,7 +186,7 @@ The major F# projects in this solution are organized as follows:
 
 * `PlayingCards.fsproj`: A library that provides general support for playing cards, but is not specific to Hearts. This is intended to be reusable for other card games.
 
-* `Hearts.fsproj`: A library that implements the basic rules of Hearts. It provides a `ClosedDeal` type that represents the public, shared information in a deal, and an omniscient `OpenDeal` type that adds in all private information, such as each player's hand.[^7] It also provides an `InformationSet` type that gathers all information known to a player about a deal and a `Tournament` module for running a 2v2 tournament between two players (with duplicate deals for fairness).
+* `Hearts.fsproj`: A library that implements the basic rules of Hearts. It provides a `ClosedDeal` type that represents the public, shared information in a deal, and an omniscient `OpenDeal` type that adds in all private information, such as each player's hand.[^6] It also provides an `InformationSet` type that gathers all information known to a player about a deal and a `Tournament` module for running a 2v2 tournament between two players (with duplicate deals for fairness).
 
 ### Deep learning
 
@@ -208,7 +217,7 @@ The basic process is to alternate running `Hearts.Generate` and `Hearts.Train` f
 
 * `Hearts.Web.Harness.fsproj`: A console program that hosts the Suave web part in a simple web server for development, debugging, and testing.
 
-* `Hearts.Web.Client.fsproj`: An F# Fable user interface for playing Hearts in a web browser.[^8]
+* `Hearts.Web.Client.fsproj`: An F# Fable user interface for playing Hearts in a web browser.[^7]
 
 # Results
 
@@ -242,14 +251,12 @@ Except where noted, all source code and documentation in this project was writte
 
 [^2]: In the terminology of Deep CFR, the "advantage model" and the "strategy model" are the same thing for this Hearts project.
 
-[^3]: In fact, it might be possible to use only training data from the most recent iteration, but I haven't proven this yet.
+[^3]: As of this writing, the Deep CFR technique produces a player that wins about 58.0% of games vs. 43.7% for *Killer Hearts* in a set of 10,000 two-against-two games. Since *Killer Hearts* plays at the level of an expert human, this result is the basis of my claim that the Deep CFR player is superhuman. (Plus, anecdotally, I've not been able to win a single game against it myself.)
 
-[^4]: As of this writing, the Deep CFR technique produces a player that wins about 58.0% of games vs. 43.7% for *Killer Hearts* in a set of 10,000 two-against-two games. Since *Killer Hearts* plays at the level of an expert human, this result is the basis of my claim that the Deep CFR player is superhuman. (Plus, anecdotally, I've not been able to win a single game against it myself.)
+[^4]: Non-determinism is important for games of deception, like RPS and Poker, but probably not crucial for Hearts. One might instead always choose the card with the highest value, although I have not investigated this possibility much. Note that, in Hearts, a group of cards might be logically equivalent in a given information set, so perhaps their total value should be used as the decision basis, rather than their individual values.
 
-[^5]: Non-determinism is important for games of deception, like RPS and Poker, but probably not crucial for Hearts. One might instead always choose the card with the highest value, although I have not investigated this possibility much. Note that, in Hearts, a group of cards might be logically equivalent in a given information set, so perhaps their total value should be used as the decision basis, rather than their individual values.
+[^5]: I really dislike Python, but PyTorch is king.
 
-[^6]: I really dislike Python, but PyTorch is king.
+[^6]: The `OpenDeal` type is necessary for managing an actual game of Hearts, but it would be cheating to use this type in the implementation of a Hearts player, so the API makes it impossible.
 
-[^7]: The `OpenDeal` type is necessary for managing an actual game of Hearts, but it would be cheating to use this type in the implementation of a Hearts player, so the API makes it impossible.
-
-[^8]: Disclaimer: I am not much of a front-end developer, but I tried my best. JQuery is hard.
+[^7]: Disclaimer: I am not much of a front-end developer, but I tried my best. JQuery is hard.

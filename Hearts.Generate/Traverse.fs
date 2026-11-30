@@ -139,7 +139,7 @@ module Traverse =
                     infoSet.LegalActionType legalActions[0]           // forced action
             else
                     // get utility of current player's strategy
-                let rnd = lock rng (fun () -> rng.NextDouble())       // lock RNG to allow multi-threaded batch inference
+                let rnd = lock rng (fun () -> rng.NextDouble())       // lock RNG to allow multi-threaded batch inference within a traversal
                 let threshold =
                     settings.SampleBranchRate
                         / (settings.SampleBranchRate + float depth)   // nodes near the root have a greater chance of being expanded
@@ -200,7 +200,7 @@ module Traverse =
         /// sampling a single action.
         and getOneUtility infoSet game depth strategy =
             let result =
-                lock rng (fun () -> Vector.sample rng strategy)   // lock RNG to allow multi-threaded batch inference
+                lock rng (fun () -> Vector.sample rng strategy)   // lock RNG to allow multi-threaded batch inference within a traversal
                     |> Array.get infoSet.LegalActions
                     |> addLoop game (depth+1) infoSet.LegalActionType
             Node.getUtility
