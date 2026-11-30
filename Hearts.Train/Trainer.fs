@@ -229,7 +229,7 @@ module Trainer =
 
     /// Evaluates the given model by playing it against a
     /// standard.
-    let private evaluate settings iteration (model : AdvantageModel) =
+    let private evaluate settings (model : AdvantageModel) =
 
             // copy model to CPU for stability and performance
         use cpuModel =
@@ -246,18 +246,11 @@ module Trainer =
         cpuModel.eval()
 
             // run tournament using CPU model
-        let winRate =
-            Tournament.runSeeded
-                0
-                settings.NumEvaluationGames
-                (fun _ -> Killer.player)
-                (Strategy.createPlayerSeeded cpuModel)
-
-            // log results
-        if settings.Verbose then
-            printfn $"Tournament win rate: %0.5f{winRate}"
-        settings.Writer.add_scalar(
-            $"tournament win rate", winRate, iteration)
+        Tournament.runSeeded
+            0
+            settings.NumEvaluationGames
+            (fun _ -> Killer.player)
+            (Strategy.createPlayerSeeded cpuModel)
 
     /// Trains the given model using the given samples.
     let train
@@ -328,7 +321,11 @@ module Trainer =
                     $"AdvantageModel-{level}-i%03d{sampleStores.Iteration}-e%03d{epoch}.pt")
             model.save(path) |> ignore
 
-            // evaluate model
-            evaluate settings sampleStores.Iteration model
+                // evaluate model
+            let winRate = evaluate settings model
+            if settings.Verbose then
+                printfn $"Epoch {epoch} tournament win rate: %0.5f{winRate}"
+            settings.Writer.add_scalar(
+                $"tournament win rate/iter%03d{sampleStores.Iteration}", winRate, epoch)
 
         model.eval()
