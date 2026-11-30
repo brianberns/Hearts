@@ -105,31 +105,38 @@ module AdvantageModel =
         model.eval()
         model
 
-    /// Gets advantages for the given info sets.
-    let getAdvantages infoSets (model : AdvantageModel) =
+    /// Encodes and packs the given info sets for a model of the
+    /// given payoff level, on the CPU.
+    let pack isGameLevel infoSets =
+        infoSets
+            |> Array.Parallel.map (fun infoSet ->
+                let infoSet =
+                    if isGameLevel then infoSet
+                    else { infoSet with GameScore = Score.zero }   // deal-level player doesn't see actual game score
+                infoSet |> Encoding.encode |> Encoding.pack)
+            |> Array.concat
+
+    /// Gets advantages for the given number of info sets, encoded
+    /// and packed by pack.
+    let getAdvantagesPacked
+        numInfoSets (packedEncodings : byte[]) (model : AdvantageModel) =
         assert(not model.training)
 
         use _ = torch.no_grad()
-
-            // pack encoded info sets
-        let isGameLevel = model.IsGameLevel
-        let packedEncodings =
-            infoSets
-                |> Array.Parallel.map (fun infoSet ->
-                    let infoSet =
-                        if isGameLevel then infoSet
-                        else { infoSet with GameScore = Score.zero }   // deal-level player doesn't see actual game score
-                    infoSet |> Encoding.encode |> Encoding.pack)
-                |> Array.concat
 
             // move packed encodings to GPU, unpack them there, and invoke model
         use packedInput =
             tensor(
                 packedEncodings,
                 ReadOnlySpan [|
-                    int64 infoSets.Length
+                    int64 numInfoSets
                     int64 Encoding.packedSize
                 |],
                 device = model.Device)
         use input = Encoding.unpackMany packedInput
         input --> model
+
+    /// Gets advantages for the given info sets.
+    let getAdvantages (infoSets : _[]) (model : AdvantageModel) =
+        let packedEncodings = pack model.IsGameLevel infoSets
+        getAdvantagesPacked infoSets.Length packedEncodings model

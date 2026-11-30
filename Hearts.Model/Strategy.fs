@@ -47,34 +47,48 @@ module Strategy =
             |> Encoding.encodeCardValues
             |> DenseVector.ofArray
 
+    /// Copies the given advantages to the CPU, answering them
+    /// row after row. Waits for the model, if it's still running.
+    let private getData (advantages : TorchSharp.torch.Tensor) =
+        assert(int advantages.shape[1] = Model.outputSize)
+        use advantages =   // avoid memory leak (https://github.com/dotnet/TorchSharp/issues/1517)
+            advantages.``to``(
+                TorchSharp.torch.CPU, disposeAfter=true)
+        use accessor = advantages.data<float32>()
+        accessor.ToArray()
+
+    /// Gets advantages on the CPU for the given number of info sets,
+    /// encoded and packed by AdvantageModel.pack. Blocks until the
+    /// model is done.
+    let getAdvantageData numInfoSets packedEncodings model =
+        use advantages =
+            AdvantageModel.getAdvantagesPacked
+                numInfoSets packedEncodings model
+        assert(int advantages.shape[0] = numInfoSets)
+        getData advantages
+
+    /// Computes strategies for the given info sets from their
+    /// advantages, as answered by getAdvantageData.
+    let fromAdvantageData (infoSets : _[]) (data : float32[]) =
+        assert(data.Length = infoSets.Length * Model.outputSize)
+        let nCols = Model.outputSize
+        infoSets
+            |> Array.Parallel.mapi (fun iRow infoSet ->
+                let iStart = iRow * nCols
+                data[iStart .. iStart + nCols - 1]
+                    |> DenseVector.ofSeq
+                    |> toNarrow infoSet.LegalActions
+                    |> matchRegrets)
+
     /// Computes strategies for the given info sets using the
     /// given advantage model.
     let getFromAdvantage model infoSets =
-
         if Array.length infoSets > 0 then
-
-                // run model on GPU
-            use advantages =
-                AdvantageModel.getAdvantages infoSets model
-            assert(advantages.shape[0] = infoSets.Length)
-
-                // access data on CPU
-            let nCols = int advantages.shape[1]
-            assert(nCols = Model.outputSize)
-            let data =
-                use advantages =   // avoid memory leak (https://github.com/dotnet/TorchSharp/issues/1517)
-                    advantages.``to``(
-                        TorchSharp.torch.CPU, disposeAfter=true)
-                use accessor = advantages.data<float32>()
-                accessor.ToArray()
-            infoSets
-                |> Array.Parallel.mapi (fun iRow infoSet ->
-                    let iStart = iRow * nCols
-                    data[iStart .. iStart + nCols - 1]
-                        |> DenseVector.ofSeq
-                        |> toNarrow infoSet.LegalActions
-                        |> matchRegrets)
-
+            let packedEncodings =
+                AdvantageModel.pack
+                    (model : AdvantageModel).IsGameLevel infoSets
+            getAdvantageData infoSets.Length packedEncodings model
+                |> fromAdvantageData infoSets
         else Array.empty
 
     /// Computes strategy for the given info set using the

@@ -1,5 +1,6 @@
 ﻿namespace Hearts.Generate
 
+open Hearts
 open Hearts.Model
 
 module Array =
@@ -17,6 +18,50 @@ module Array =
 /// nodes together with continuations.
 module Inference =
 
+    /// Gets strategies for the given chunks of info sets, overlapping
+    /// the GPU's work on each chunk with the CPU's work on its
+    /// neighbors: while the GPU runs a chunk, the CPU encodes the
+    /// next one and computes strategies for the previous one.
+    let private pipeline (model : AdvantageModel) (chunks : InformationSet[][]) =
+
+        let isGameLevel = model.IsGameLevel   // read once: reading it waits for the GPU
+        let pack = AdvantageModel.pack isGameLevel
+
+            // runs the current chunk, whose encoding is ready, on the GPU
+        let rec loop (chunk : InformationSet[], packed) rest finishing =
+            async {
+                    // start encoding the next chunk, if any
+                let! nextChild =
+                    async {
+                        return rest
+                            |> List.tryHead
+                            |> Option.map (fun next -> next, pack next)
+                    } |> Async.StartChild
+
+                    // run the current chunk on the GPU, then start finishing it
+                let data =
+                    Strategy.getAdvantageData
+                        chunk.Length packed model   // blocks until the GPU is done
+                let! finish =
+                    async { return Strategy.fromAdvantageData chunk data }
+                        |> Async.StartChild
+                let finishing = finish :: finishing
+
+                match! nextChild with
+                    | Some next ->
+                        return! loop next (List.tail rest) finishing
+                    | None ->
+                        let! results =
+                            finishing |> List.rev |> Async.Sequential
+                        return Array.concat results
+            }
+
+        match List.ofArray chunks with
+            | first :: rest ->
+                loop (first, pack first) rest []
+                    |> Async.RunSynchronously
+            | [] -> Array.empty
+
     /// Gets strategies for the given batch of info sets.
     let private getStrategies chunkSize infoSets modelOpt =
         match modelOpt with
@@ -25,8 +70,7 @@ module Inference =
             | Some (model : AdvantageModel) ->
                 infoSets
                     |> Array.chunkBySize chunkSize
-                    |> Array.collect (
-                        Strategy.getFromAdvantage model)
+                    |> pipeline model
 
                 // no model yet, random strategies
             | None ->
