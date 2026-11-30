@@ -40,8 +40,7 @@ module Inference =
 
                     // run the current chunk on the GPU, then start finishing it
                 let data =
-                    Strategy.getAdvantageData
-                        chunk.Length packed model   // blocks until the GPU is done
+                    Strategy.getAdvantageData chunk.Length packed model   // blocks until the GPU is done
                 let! finish =
                     async { return Strategy.fromAdvantageData chunk data }
                         |> Async.StartChild
