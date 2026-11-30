@@ -55,7 +55,15 @@ module Program =
                     printfn $"   {Path.GetFileName(store.Path)}: {store.Count} samples"
 
                 // train model
-            Trainer.trainModel settings { Stores = sampleStores }
+            use model =
+                new AdvantageModel(
+                    settings.GameLevelPayoff,
+                    settings.HiddenSize,
+                    settings.NumHiddenLayers,
+                    settings.DropoutRate,
+                    settings.Device)
+            let group = { Stores = sampleStores }
+            Trainer.train settings group model
 
         elif settings.Verbose then
             printfn "No sample stores found"
