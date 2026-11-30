@@ -22,13 +22,13 @@ module Inference =
     /// the GPU's work on each chunk with the CPU's work on its
     /// neighbors: while the GPU runs a chunk, the CPU encodes the
     /// next one and computes strategies for the previous one.
-    let private pipeline (model : AdvantageModel) (chunks : InformationSet[][]) =
+    let private pipeline (model : AdvantageModel) chunks =
 
         let isGameLevel = model.IsGameLevel   // read once: reading it waits for the GPU
         let pack = AdvantageModel.pack isGameLevel
 
             // runs the current chunk, whose encoding is ready, on the GPU
-        let rec loop (chunk : InformationSet[], packed) rest finishing =
+        let rec loop (chunk : _[], packed) rest finishing =
             async {
                     // start encoding the next chunk, if any
                 let! nextChild =
@@ -47,6 +47,7 @@ module Inference =
                         |> Async.StartChild
                 let finishing = finish :: finishing
 
+                    // process next chunk, if any
                 match! nextChild with
                     | Some next ->
                         return! loop next (List.tail rest) finishing
@@ -56,7 +57,8 @@ module Inference =
                         return Array.concat results
             }
 
-        match List.ofArray chunks with
+            // process all chunks in order
+        match Seq.toList chunks with
             | first :: rest ->
                 loop (first, pack first) rest []
                     |> Async.RunSynchronously
