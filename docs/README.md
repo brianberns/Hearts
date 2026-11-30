@@ -243,7 +243,7 @@ I stopped at this point, but it's entirely possible that another iteration would
 
 # Authorship
 
-Except where noted, all source code and documentation in this project was written by me (not by generative AI).
+Except where noted, all source code and documentation in the original version of this project was written by me (not by generative AI). Subsequent code improvements were made by me and Claude in collaboration. This document was written entirely by me.
 
 # Footnotes
 
