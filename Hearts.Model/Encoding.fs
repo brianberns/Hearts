@@ -190,13 +190,11 @@ module Encoding =
     /// Packs the given encoding into bytes: bit i of byte j
     /// holds flag 8j + i.
     let pack (encoding : Encoding) =
-        Array.init packedSize (fun j ->
-            (0uy, seq { 0 .. 7 })
-                ||> Seq.fold (fun byte i ->
-                    let k = 8 * j + i
-                    if k < encoding.Length && encoding[k] then
-                        byte ||| (1uy <<< i)
-                    else byte))
+        let bytes = Array.zeroCreate packedSize
+        for k = 0 to encoding.Length - 1 do
+            if encoding[k] then
+                bytes[k / 8] <- bytes[k / 8] ||| (1uy <<< (k % 8))   // use mutation for speed
+        bytes
 
     open TorchSharp
 
