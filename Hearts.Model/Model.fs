@@ -26,11 +26,14 @@ module Model =
 type SkipConnection(inner : Model) as this =
     inherit Model($"{inner.GetName()}Skip")
 
+    /// Multiplier for the input, created once.
+    static let one = (1.0f).ToScalar()
+
     do this.register_module("inner", inner)
 
     override _.forward(input) =
         use x = input --> inner
-        x + input
+        x.add(input, one)   // instead of `x + input`, see https://github.com/dotnet/TorchSharp/issues/1583
 
 /// Model used for learning advantages.
 type AdvantageModel(
@@ -123,6 +126,7 @@ module AdvantageModel =
         assert(not model.training)
 
         use _ = torch.no_grad()
+        use _ = torch.NewDisposeScope()   // keeps temporary tensors alive until done, then frees them (see https://github.com/dotnet/TorchSharp/issues/1583)
 
             // move packed encodings to the model's device, unpack them there, and invoke model
         use packedInput =
@@ -134,7 +138,8 @@ module AdvantageModel =
                 |],
                 device = model.Device)
         use input = Encoding.unpackMany packedInput
-        input --> model
+        (input --> model)
+            .MoveToOuterDisposeScope()
 
     /// Gets advantages for the given info sets.
     let getAdvantages (infoSets : _[]) (model : AdvantageModel) =

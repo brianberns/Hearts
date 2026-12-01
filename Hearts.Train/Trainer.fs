@@ -162,7 +162,9 @@ module Trainer =
 
             // compute loss
         use outputs = inputs --> model
-        use scaled = targets * regretScale settings
+        use regretScale =
+            (regretScale settings).ToScalar()   // named, so not finalized during the call (see https://github.com/dotnet/TorchSharp/issues/1583)
+        use scaled = targets.mul(regretScale)   // instead of `targets * regretScale settings`
         use outputs' = weights * outputs
         use targets' = weights * scaled
         criterion.forward(outputs', targets')
@@ -179,7 +181,8 @@ module Trainer =
         let scale =
             float32 samples.Length
                 / float32 settings.TrainingBatchSize
-        use scaledLoss = rawLoss * scale
+        use scale = scale.ToScalar()          // named, so not finalized during the call (see https://github.com/dotnet/TorchSharp/issues/1583)
+        use scaledLoss = rawLoss.mul(scale)   // instead of `rawLoss * scale`
 
             // backward pass on scaled loss, so accumulated gradients are the batch's
         scaledLoss.backward()

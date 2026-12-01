@@ -203,10 +203,11 @@ module Encoding =
     let unpackMany (packed : torch.Tensor) =
         let device = packed.device
 
-            // [1, 1, 8] tensor holding 1, 2, 4, ..., 128
-        use masks =
+            // [1, 1, 8] tensor holding 1, 2, 4, ..., 128.
+            // Both tensors are named, so neither is finalized during a native call. See https://github.com/dotnet/TorchSharp/issues/1583.
+        use maskValues =
             torch.tensor([| for i in 0 .. 7 -> 1uy <<< i |], device = device)
-                .reshape(1L, 1L, 8L)
+        use masks = maskValues.reshape(1L, 1L, 8L)
 
             // [n, bytes] -> [n, bytes, 1] -> [n, bytes, 8], where n is the # of encodings to unpack
         use bytes = packed.unsqueeze(-1)
