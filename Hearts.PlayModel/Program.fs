@@ -39,11 +39,6 @@ module Program =
 
         let numGames = 20_000
 
-            // prevent thread explosion
-        ThreadPool.SetMaxThreads(
-            Environment.ProcessorCount,
-            Environment.ProcessorCount) |> ignore
-
         for path in paths do
             let stopwatch = Stopwatch.StartNew()
             use model =
