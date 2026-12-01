@@ -75,6 +75,22 @@ recorded before 2026-11-23 (commit 10f0996) used the Q♠-breaks-hearts rule eve
   stops improving at about 8 threads. The GPU also works from many threads (no crash, identical
   results), but holds about 3 GB more for the life of the process and is no faster for tournaments, so
   tournaments run models on the CPU (the trainer copies its model to the CPU to evaluate it).
+- **TorchSharp temporaries can be freed mid-call** (<https://github.com/dotnet/TorchSharp/issues/1583>,
+  still open in TorchSharp's main branch). A tensor or Scalar that nothing disposes can be finalized
+  once its handle has been passed to native code, while libtorch still uses it. That hides in `x + y`
+  (a temporary alpha Scalar), `t * 2.0f`, a chained `torch.tensor(...).reshape(...)` and each layer's
+  output inside `Sequential`. Under a tournament's load (about 45 threads and frequent GCs) it crashed
+  PlayModel in 26 s to 34 min, as heap corruption with no message or as nonsense libtorch errors
+  ("Scalar::toFloat: Expected false to be true", "shape '[1, 1, 8]' is invalid for input of size
+  52"). Since 292e4c9, inference runs in a dispose scope (`getAdvantagesPacked`), the skip connection
+  adds with a static Scalar, and `unpackMany` and the trainer name their temporaries. In new model
+  code, give every tensor and Scalar a name and a `use`, or run it in a dispose scope (Scalars need
+  the name: scopes don't track them).
+- **One OpenMP thread** (`OMP_NUM_THREADS=1`, set at the start of `main` before anything touches
+  TorchSharp; PlayModel and Train since 9a2cae4). Otherwise every thread that calls libtorch on the CPU
+  gets its own team of OpenMP threads, one per core: a tournament ran about 760 threads and inferred
+  5× slower (2,400 against 12,800 one-row inferences a second from 48 threads, 2026-12-01).
+  `torch.set_num_threads(1)` doesn't help: it sets only the calling thread's count.
 
 ## Heuristic players (`Hearts.Heuristic`)
 
@@ -101,6 +117,12 @@ question is settled are deleted once their findings are recorded here (git histo
 Players and tournaments:
 
 - `bench` times the model and checks that it plays the same in parallel as sequentially.
+- `stress <model> <seconds> <threads> <variant>` calls the model on single info sets from many threads,
+  as tournament players do, and reports inferences a second. Variants: `full` (Strategy's path),
+  `nogamelevel`, `float` (no packing) and `unpack` (no model). It never reproduced the TorchSharp crash
+  above (4.9 million inferences without one): the crash needs a GC inside the native call, and only a
+  real tournament's allocations made that frequent. Reproduce it with a tournament instead (PlayModel
+  or `benchmark`, with the workaround removed).
 - `benchmark <model> <seed> <games>` runs the benchmark for model training: the model vs three Killer
   Hearts V8. The target for game-aware models is the production model's 0.2708 (40,000 games, seed
   20261125, built from bb2d763, the last commit whose encoding loads it). On 2026-11-23, before the
