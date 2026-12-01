@@ -9,8 +9,9 @@ two disagree, the code is right, and this file should be fixed.
 - **Who owns what.** Brian writes the core code: `PlayingCards`, `Hearts`, `Hearts.Model`,
   `Hearts.Learn`, `Hearts.Generate`, `Hearts.Train`, `Hearts.PlayModel`, `Hearts.Web` and the README.
   Agents propose changes to these in chat rather than making them. Agents own `Hearts.Heuristic`'s
-  Killer.fs and KillerEngine, `Hearts.Experiments`, `Hearts.ValidateSamples`, `SplitMixRandom`, the HeartsArenaBot repository
-  (see Hearts Arena, below), and this file, and keep them building against Brian's changes.
+  Killer.fs and KillerEngine, `Hearts.Experiments`, `Hearts.ValidateSamples`, `SplitMixRandom`, the
+  HeartsArenaBot repository (see Hearts Arena, below), and this file, and keep them building against
+  Brian's changes.
 - **Separate checkouts.** Brian develops in his own clone; code moves between him and an agent only
   through git. Pull before work that depends on his latest changes. Commit and push only when asked.
 - **Style.** F#, written in a pure functional style where practical (folds rather than mutation).
@@ -94,65 +95,70 @@ recorded before 2026-11-23 (commit 10f0996) used the Q♠-breaks-hearts rule eve
 
 ## Experiments (`Hearts.Experiments`)
 
-`Hearts.Experiments` holds one-off measurements; its `Program.fs` lists the modes:
+`Hearts.Experiments` holds measurements worth repeating; its `Program.fs` lists the modes. Modes whose
+question is settled are deleted once their findings are recorded here (git history keeps their code).
+
+Players and tournaments:
 
 - `bench` times the model and checks that it plays the same in parallel as sequentially.
-- `phase0` compares the production and weakened models with each other and with Killer Hearts V8.
-- `gpu` stress-tests TorchSharp inference on the GPU from many threads.
 - `benchmark <model> <seed> <games>` runs the benchmark for model training: the model vs three Killer
   Hearts V8. The target for game-aware models is the production model's 0.2708 (40,000 games, seed
   20261125, built from bb2d763, the last commit whose encoding loads it). On 2026-11-23, before the
   arena's hearts-break rule and Killer's readier trailing Shoot, it had measured 0.3020 (10,000 games).
+- `tune <seed> <games> [variation ...]` compares variations of Killer Hearts V8 (`Tune.variations`)
+  against three V8. Confirm a winner on a fresh seed before adopting it.
+
+A difference of 0.01 in win rate needs about 10,000 games to see, and 40,000 to trust. Duplicate deals
+don't change that unless the two players are nearly the same (measured 2026-11-25: for whole games
+between different players the error bar shrank by only ×0.97–1.00; for Killer V8 with a Shoot shift of
+±4 against V8, by ×0.64–0.69, as good as 2.1–2.4 times the games).
+
+W, each seat's chance of winning the game from the start of a deal (the game-level payoff):
+
 - `wdata <model> <seed> <games> <output.csv>` plays whole games with the model in every seat and writes
-  each deal's starting scores, pass direction and the game's winner: the data for W, each seat's chance
-  of winning the game from the start of a deal. It plays in chunks of 1,000 games on at most one thread
-  per core: a single parallel loop over 100,000 games grew past 14 GB in 80 minutes.
-- `wfit <data.csv> <output.pt> <epochs>` fits W, a small network from the four game scores to a softmax
-  over the seats. On 100,000 games of the i005 model (2026-11-24) its validation loss was 1.0397 (a
-  uniform guess: 1.3863), well calibrated; the pass direction improved it by only 0.0001, so W leaves it
-  out.
+  each deal's starting scores, pass direction and the game's winner. It plays in chunks of 1,000 games on
+  at most one thread per core: a single parallel loop over 100,000 games grew past 14 GB in 80 minutes.
 - `wexact <data.csv> <gamescore | empirical> [output.bin]` computes W exactly, for a game whose deals are
   independent draws from one distribution: Hearts.Generate's `GameScore` model, or the data's own deals.
   Every deal adds 26 or 78 points, so one pass down from the highest scores computes it, with no sampling.
   On the i005 data (2026-11-26) its validation loss was 1.03765 (`gamescore`) and 1.03772 (`empirical`),
-  better than wfit's 1.0397, and well calibrated. It takes 15–50 minutes; the table holds W for each
-  sorted score under 100 (4,421,275 states, four float32 each).
+  well calibrated (a uniform guess: 1.3863; a small network fitted to the data, since deleted: 1.0397; the
+  pass direction improved that by only 0.0001). It takes 15–50 minutes; the table holds W for each sorted
+  score under 100 (4,421,275 states, four float32 each).
 - `wcurve <data.csv> <table.bin> <steps> [form ...]` fits closed forms to wexact's table. The best, a
   softmax of −a·sᵢ/(b + D)^c with D the leader's distance from 100 (a = 0.542, b = 13.9, c = 0.531), scored
-  1.03962, no better than wfit's network; the misses are at the end of the game, where a moon shot or a
-  deal in which several players take no points decides it. The same form one deal ahead (the next deal's
-  outcomes from GameScore exactly, then the form) scored 1.03800, close to the exact 1.03765 (2026-11-26).
-  This is the W that Hearts.Generate uses for game-level payoffs (`WinChance`, with `GameScore.dealOutcomes`),
-  in place of wfit's network since 60ea475. It reads GameScore's constants, so it follows any change to
-  them; the constants in `WinChance` come from wcurve and would need refitting if GameScore changed much.
-  It takes about 100 µs per game score, cached per traversal.
-- `tune <seed> <games> [variation ...]` compares variations of Killer Hearts V8 (`Tune.variations`)
-  against three V8. Confirm a winner on a fresh seed before adopting it.
+  1.03962; the misses are at the end of the game, where a moon shot or a deal in which several players take
+  no points decides it. The same form one deal ahead (the next deal's outcomes from GameScore exactly, then
+  the form) scored 1.03800, close to the exact 1.03765 (2026-11-26). This is the W that Hearts.Generate uses
+  for game-level payoffs (`WinChance`, with `GameScore.dealOutcomes`) since 60ea475. It reads GameScore's
+  constants, so it follows any change to them; the constants in `WinChance` come from wcurve and would need
+  refitting if GameScore changed much. It takes about 100 µs per game score, cached per traversal.
+- `lambda <seed> <games>` tabulates the win chance a point of deal-level payoff is worth, by leader score, to
+  choose λ for a blended payoff ΔW + λ·d. Not yet run: Brian wants plain W to get another iteration first.
 
-- `duplicate <seed> <games>` measures how much duplicate deals narrow a win rate's error bar, compared
-  with independent games. For whole games between different players they barely help (2026-11-25):
-  Gemini vs Killer V8 ×0.97–1.00, and the production model vs Killer V8 ×0.98 on 8,000 games, measured
-  with a bb2d763 build. For near-identical players they help: Killer V8 with a Shoot shift of ±4 vs V8
-  ×0.64–0.69, as good as 2.1–2.4 times the games.
+Training:
 
-- `readbench`, `readmodes` and `packcheck` measure and check Hearts.Train's reads from the sample stores.
-  Reads that miss the file cache serialize per file, so batch times depend on how much of the stores (23.6 GB
-  for game-level iteration 1) fits in RAM. `packcheck` checks `readPacked` and `unpackEncodings` against
-  `readSample`.
+- `packcheck <store folder> <samples>` checks `AdvantageSampleStore.readPacked` and `Encoding.unpackMany`
+  against `readSample`. The trainer reads samples at random from stores larger than RAM (23.6 GB for an
+  iteration's six stores), and each read that misses the file cache costs a 4 KB read from the drive, so
+  batch time depends on how much of the stores the cache holds: on 2026-11-30 it switched for hours at a
+  time between 2.55 s and 3.65 s, the slow stretches fitting a cache about 5 GB smaller. (A synchronous
+  handle shared by all threads once capped reads at about 63,000 a second; Store.fs now keeps a handle per
+  reading thread.)
 - `fitcheck <store folder> <samples> <model> ...` measures how well a model fits its own training samples, by
   leader score: MSE against predicting zero, correlation, and best-action hits against chance.
 - `scalecheck <store folder> <samples> <epochs> <scale> ...` trains a fresh network on the GPU with regrets
   multiplied by each scale. It showed why the first game-level model learned nothing (2026-11-28): game-level
   regrets (RMS about 0.024 per output) are too small for the trainer's settings, and ×100 fixes it, as
   Hearts.Train now does. Late-game samples dominate the loss: leaders at 80–99 are 20% of samples, 49% of MSE.
-- `genprof <deals>` and `inferprof <deals>` profile Hearts.Generate without a model or GPU. `genprof`
-  drives one batch of deals with random strategies (the tree's shape doesn't depend on them) and counts the
-  info sets that need a strategy: about 142,000 per deal at iteration 2 (2026-11-29). `inferprof` times the
-  CPU steps of batch inference on a 50,000-row chunk: 1.34 s on one thread (encode, float arrays, `array2D`,
-  tensor), about 90% of a batch's time, against about 0.15 s packed to bits in parallel. Its first torch
-  call loads libtorch (about 4 s), so don't read the first run's tensor time. It also reports bytes allocated
-  and time per info set, and checks `EncodeFill.encode` (a prototype of `encode` that writes every part into
-  one array) against `Encoding.encode`.
+  Rerun it if the payoff's scale changes, as a blended payoff would change it.
+
+Sample generation:
+
+- `inferprof <deals>` checks, without a model or GPU, that `Encoding.pack` and `unpackMany` give the model
+  the same inputs as `Encoding.encode`, and that `EncodeFill.encode` (a prototype that writes every part
+  into one array) matches `Encoding.encode`, with and without game scores; then the bytes allocated and
+  time per info set of each step. A deal-level generation batch encodes about 2.8 million info sets.
 - `genidle <model> <batches> [current | fill] [pipelined | serial]` splits a real deal batch's time (model on
   the GPU) into phases, with the cores each used, GPU-busy time and GC. It holds an instrumented copy of
   `Inference.complete` and its pipeline as of 7dd48ae: refresh it when those change. Findings (2026-11-30,
@@ -163,11 +169,9 @@ recorded before 2026-11-23 (commit 10f0996) used the Q♠-breaks-hearts rule eve
   written as an `Array.mapFold` over tasks, packing one chunk ahead (now Inference's), matched the async
   version it replaced; packing every chunk at once was slower (16.7–17.3 s). An F# `task { }` runs its body
   synchronously until its first `let!`, so background work needs `Task.Run`.
-- `lambda <seed> <games>` tabulates the win chance a point of deal-level payoff is worth, by leader score, to
-  choose λ for a blended payoff ΔW + λ·d. Not yet run.
-
-A difference of 0.01 in win rate needs about 10,000 games to see, and 40,000 to trust. Duplicate deals
-don't change that unless the two players are nearly the same.
+- Generation on the GPU slows about 3× if the GPU's memory overflows into shared system memory (Windows'
+  sysmem fallback), with nothing reported: this happened on 2026-11-29 with chunks of 50,000 while other
+  apps used the GPU. Chunks of 25,000 use about 2 GB.
 
 ## Validating sample stores (`Hearts.ValidateSamples`)
 
@@ -179,14 +183,14 @@ decodes every sample into a deal state and checks it against the rules: cards in
 and trick sizes, passes, voids, deal and game scores, regrets only for legal actions and not all of
 one sign, and regrets within the payoff level's range (±52 for a deal, ±2 for a game). A game-level
 store must also have game scores other than 0-0-0-0, and a deal-level store must have none: a deal-level
-player ignores the game score, so its samples, and its inputs in play, always encode it as 0-0-0-0. The report says which payoff level the regrets look
-like: deal-level regrets are in points (typically about 3, most beyond ±2), game-level regrets are in
-chances of winning (all within ±2, typically well under 0.5). It warns when that disagrees with the name.
-At iteration 1, with no model, the strategy is uniform random, so every sample's regrets sum to zero.
-Before 1c7e20b (2026-03-17), iteration 1 followed the heuristic player instead: regret against the one
-card it chose, so many of those regrets were zero and went unstored. **A change to `Encoding.fs` needs a new layout
-in `Layout.fs`**; the program warns when the current encoding matches none. About 115,000 samples a
-second.
+player ignores the game score, so its samples, and its inputs in play, always encode it as 0-0-0-0. The
+report says which payoff level the regrets look like: deal-level regrets are in points (typically about
+3, most beyond ±2), game-level regrets are in chances of winning (all within ±2, typically well under
+0.5). It warns when that disagrees with the name. At iteration 1, with no model, the strategy is uniform
+random, so every sample's regrets sum to zero. Before 1c7e20b (2026-03-17), iteration 1 followed the
+heuristic player instead: regret against the one card it chose, so many of those regrets were zero and
+went unstored. **A change to `Encoding.fs` needs a new layout in `Layout.fs`**; the program warns when
+the current encoding matches none. About 115,000 samples a second.
 
 ## Hearts Arena
 

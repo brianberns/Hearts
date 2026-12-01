@@ -1,5 +1,5 @@
-/// Checks AdvantageSampleStore.readPacked and unpackEncodings against readSample, on the CPU: every input,
-/// regret and weight of random samples from the stores in the given folder, and how fast each reads.
+/// Checks AdvantageSampleStore.readPacked and Encoding.unpackMany against readSample, on the CPU: every
+/// input, regret and weight of random samples from the stores in the given folder, and how fast each reads.
 module Hearts.Experiments.PackCheck
 
 open System

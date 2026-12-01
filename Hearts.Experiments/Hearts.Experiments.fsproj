@@ -9,24 +9,17 @@
   <ItemGroup>
     <Compile Include="Players.fs" />
     <Compile Include="Bench.fs" />
-    <Compile Include="Phase0.fs" />
-    <Compile Include="Gpu.fs" />
     <Compile Include="Tune.fs" />
     <Compile Include="Benchmark.fs" />
     <Compile Include="WData.fs" />
-    <Compile Include="WFit.fs" />
     <Compile Include="WExact.fs" />
     <Compile Include="WCurve.fs" />
-    <Compile Include="Duplicate.fs" />
-    <Compile Include="ReadBench.fs" />
-    <Compile Include="ReadModes.fs" />
     <Compile Include="PackCheck.fs" />
     <Compile Include="FitCheck.fs" />
     <Compile Include="ScaleCheck.fs" />
     <Compile Include="Lambda.fs" />
     <Compile Include="EncodeFill.fs" />
     <Compile Include="InferProf.fs" />
-    <Compile Include="GenProf.fs" />
     <Compile Include="GenIdle.fs" />
     <Compile Include="Program.fs" />
   </ItemGroup>

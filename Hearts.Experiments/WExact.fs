@@ -224,7 +224,7 @@ module WExact =
         Process.GetCurrentProcess().PriorityClass <- ProcessPriorityClass.BelowNormal
         let rows = readRows dataPath
         let validRows = rows |> Array.filter (fun r -> r.Game % 10 = 0)
-        printfn $"{(rows |> Array.last).Game + 1} games, {rows.Length} deals, {validRows.Length} for validation (as in wfit)"
+        printfn $"{(rows |> Array.last).Game + 1} games, {rows.Length} deals, {validRows.Length} for validation (every tenth game)"
         let outcomes =
             match model with
                 | "gamescore" -> gameScoreOutcomes ()

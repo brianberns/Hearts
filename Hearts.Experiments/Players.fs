@@ -1,26 +1,11 @@
 namespace Hearts.Experiments
 
-open Hearts
-open Hearts.Heuristic
 open Hearts.Model
 
 /// Players for experiments.
 module Players =
 
-    /// Loads an advantage model checkpoint for inference on the given device.
-    let loadModelOn device (path : string) =
-        AdvantageModel.load 1080 4 device path   // as Hearts.Train builds it
-
-    /// Loads an advantage model checkpoint for inference on the CPU.
-    let loadModel path = loadModelOn TorchSharp.torch.CPU path
-
-    /// The given player, guarded against Shoots that lose the game: when a Shoot would lose under the
-    /// rules, and the player has taken every point so far, it plays Killer's card to hand an opponent a
-    /// point (see Killer.shootLoses and Killer.breakMoon).
-    let guarded (player : Player) =
-        let act (infoSet : InformationSet) =
-            match infoSet.LegalActionType with
-                | ActionType.Play when Killer.shootLoses infoSet ->
-                    Killer.breakMoon infoSet |> Option.defaultWith (fun () -> player.Act infoSet)
-                | _ -> player.Act infoSet
-        { Act = act }
+    /// Loads an advantage model checkpoint for inference on the CPU, where tournaments run models.
+    let loadModel path =
+        AdvantageModel.load
+            AdvantageModel.standardHiddenSize 4 TorchSharp.torch.CPU path   // as Hearts.Train builds it

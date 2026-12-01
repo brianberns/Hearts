@@ -8,7 +8,7 @@ open TorchSharp
 
 /// Fits closed forms with a few parameters to an exact W from WExact. Each form is fitted to the exact W at
 /// the starting scores of the data's deals (so states count as often as games reach them), by the mean KL
-/// divergence from the exact W, then scored like wfit and wexact: its cross-entropy against the actual
+/// divergence from the exact W, then scored like wexact: its cross-entropy against the actual
 /// winners of the validation games. Every form is symmetric in the seats by construction. D, how far the
 /// leader is from 100, sets how much play is left.
 module WCurve =
