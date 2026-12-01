@@ -1,5 +1,7 @@
 ﻿namespace Hearts.Generate
 
+open System.Threading.Tasks
+
 open Hearts
 open Hearts.Model
 
@@ -18,50 +20,47 @@ module Array =
 /// nodes together with continuations.
 module Inference =
 
-    /// Gets strategies for the given chunks of info sets, overlapping
-    /// the GPU's work on each chunk with the CPU's work on its
-    /// neighbors: while the GPU runs a chunk, the CPU encodes the
-    /// next one and computes strategies for the previous one.
+    /// Gets strategies for the given chunks of info sets: while the GPU
+    /// runs a chunk, the CPU packs the next one and finishes the previous
+    /// ones.
     let private pipeline (model : AdvantageModel) chunks =
+        if Array.isEmpty chunks then Array.empty
+        else
+            let isGameLevel = model.IsGameLevel   // read once here because it waits for the GPU
 
-        let isGameLevel = model.IsGameLevel   // read once: reading it waits for the GPU
-        let pack = AdvantageModel.pack isGameLevel
+            /// Starts packing the given chunk asynchronously on the CPU.
+            let startPacking iChunk =
+                task {
+                    return AdvantageModel.pack isGameLevel chunks[iChunk]
+                }
 
-            // runs the current chunk, whose encoding is ready, on the GPU
-        let rec loop (chunk : _[], packed) rest finishing =
-            async {
-                    // start encoding the next chunk, if any
-                let! nextChild =
-                    async {
-                        return rest
-                            |> List.tryHead
-                            |> Option.map (fun next -> next, pack next)
-                    } |> Async.StartChild
+                // run the chunks on the GPU in order, packing the next one meanwhile
+            let finishings, _ =
+                (startPacking 0, Array.indexed chunks)
+                    ||> Array.mapFold (fun packing (i, chunk) ->
 
-                    // run the current chunk on the GPU, then start finishing it
-                let data =
-                    Strategy.getAdvantageData chunk.Length packed model   // blocks until the GPU is done
-                let! finish =
-                    async { return Strategy.fromAdvantageData chunk data }
-                        |> Async.StartChild
-                let finishing = finish :: finishing
+                            // wait for given packing to complete on the CPU
+                        let packed = packing.Result
 
-                    // process next chunk, if any
-                match! nextChild with
-                    | Some next ->
-                        return! loop next (List.tail rest) finishing
-                    | None ->
-                        let! results =
-                            finishing |> List.rev |> Async.Sequential
-                        return Array.concat results
-            }
+                            // start packng the next chunk, if there is one
+                        let nextPacking =
+                            if i + 1 < chunks.Length then startPacking (i + 1)
+                            else task { return Array.empty }   // nothing left to pack
 
-            // process all chunks in order
-        match Seq.toList chunks with
-            | first :: rest ->
-                loop (first, pack first) rest []
-                    |> Async.RunSynchronously
-            | [] -> Array.empty
+                            // get flattened advantages for this chunk via the GPU
+                        let data =
+                            Strategy.getAdvantageData chunk.Length packed model
+
+                            // start building strategies for this chunk on CPU
+                        let finishing =
+                            task {
+                                return Strategy.fromAdvantageData chunk data
+                            }
+
+                        finishing, nextPacking)
+
+                // collect all the strategies
+            finishings |> Array.collect _.Result
 
     /// Gets strategies for the given batch of info sets.
     let private getStrategies chunkSize infoSets modelOpt =

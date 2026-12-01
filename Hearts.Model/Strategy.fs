@@ -2,6 +2,8 @@
 
 open System
 
+open TorchSharp
+
 open MathNet.Numerics.LinearAlgebra
 
 open PlayingCards
@@ -47,28 +49,29 @@ module Strategy =
             |> Encoding.encodeCardValues
             |> DenseVector.ofArray
 
-    /// Copies the given advantages to the CPU, answering them
-    /// row after row. Waits for the model, if it's still running.
-    let private getData (advantages : TorchSharp.torch.Tensor) =
+    /// Copies the given advantages to the CPU as a flat array,
+    /// row after row.
+    let private getData (advantages : torch.Tensor) =
         assert(int advantages.shape[1] = Model.outputSize)
         use advantages =   // avoid memory leak (https://github.com/dotnet/TorchSharp/issues/1517)
-            advantages.``to``(
-                TorchSharp.torch.CPU, disposeAfter=true)
+            advantages.``to``(torch.CPU, disposeAfter=true)
         use accessor = advantages.data<float32>()
         accessor.ToArray()
 
-    /// Gets advantages on the CPU for the given number of info sets,
-    /// encoded and packed by AdvantageModel.pack. Blocks until the
-    /// model is done.
+    /// Gets flattened advantages for the given packed info sets.
     let getAdvantageData numInfoSets packedEncodings model =
+
+            // infer advantages on GPU
         use advantages =
             AdvantageModel.getAdvantagesPacked
                 numInfoSets packedEncodings model
         assert(int advantages.shape[0] = numInfoSets)
+
+            // copy advantages to CPU
         getData advantages
 
     /// Computes strategies for the given info sets from their
-    /// advantages, as answered by getAdvantageData.
+    /// flattened advantages.
     let fromAdvantageData (infoSets : _[]) (data : float32[]) =
         assert(data.Length = infoSets.Length * Model.outputSize)
         let nCols = Model.outputSize

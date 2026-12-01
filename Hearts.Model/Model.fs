@@ -116,8 +116,8 @@ module AdvantageModel =
                 infoSet |> Encoding.encode |> Encoding.pack)
             |> Array.concat
 
-    /// Gets advantages for the given number of info sets, encoded
-    /// and packed by pack.
+    /// Gets advantages for the given packed info sets by running
+    /// the given model on the GPU.
     let getAdvantagesPacked
         numInfoSets (packedEncodings : byte[]) (model : AdvantageModel) =
         assert(not model.training)
