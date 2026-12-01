@@ -30,9 +30,8 @@ module Inference =
 
             /// Starts packing the given chunk asynchronously on the CPU.
             let startPacking iChunk =
-                task {
-                    return AdvantageModel.pack isGameLevel chunks[iChunk]
-                }
+                Task.Run(fun () ->
+                    AdvantageModel.pack isGameLevel chunks[iChunk])
 
                 // run the chunks on the GPU in order, packing the next one meanwhile
             let finishings, _ =
@@ -45,7 +44,7 @@ module Inference =
                             // start packng the next chunk, if there is one
                         let nextPacking =
                             if i + 1 < chunks.Length then startPacking (i + 1)
-                            else task { return Array.empty }   // nothing left to pack
+                            else Task.FromResult Array.empty   // nothing left to pack
 
                             // get flattened advantages for this chunk via the GPU
                         let data =
@@ -53,9 +52,8 @@ module Inference =
 
                             // start building strategies for this chunk on CPU
                         let finishing =
-                            task {
-                                return Strategy.fromAdvantageData chunk data
-                            }
+                            Task.Run(fun () ->
+                                Strategy.fromAdvantageData chunk data)
 
                         finishing, nextPacking)
 
