@@ -36,6 +36,8 @@ module Program =
 
         let numGames = 20_000
 
+        TorchSharp.torch.set_num_threads 1   // prevent thread explosion
+
         for path in paths do
             let stopwatch = Stopwatch.StartNew()
             use model =
