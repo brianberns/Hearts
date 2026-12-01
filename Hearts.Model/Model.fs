@@ -116,15 +116,15 @@ module AdvantageModel =
                 infoSet |> Encoding.encode |> Encoding.pack)
             |> Array.concat
 
-    /// Gets advantages for the given packed info sets by running
-    /// the given model on the GPU.
+    /// Gets advantages for the given packed info sets from the
+    /// given model, which might be on the GPU.
     let getAdvantagesPacked
         numInfoSets (packedEncodings : byte[]) (model : AdvantageModel) =
         assert(not model.training)
 
         use _ = torch.no_grad()
 
-            // move packed encodings to GPU, unpack them there, and invoke model
+            // move packed encodings to the model's device, unpack them there, and invoke model
         use packedInput =
             tensor(
                 packedEncodings,
