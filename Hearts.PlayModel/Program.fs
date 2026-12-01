@@ -5,8 +5,11 @@ open System.Diagnostics
 open System.IO
 open System.Runtime
 open System.Text
+open System.Threading
 
 open Microsoft.Extensions.FileSystemGlobbing
+
+open TorchSharp
 
 open Hearts
 open Hearts.Heuristic
@@ -36,7 +39,11 @@ module Program =
 
         let numGames = 20_000
 
-        TorchSharp.torch.set_num_threads 1   // prevent thread explosion
+            // prevent thread explosion
+        torch.set_num_threads 1
+        ThreadPool.SetMaxThreads(
+            Environment.ProcessorCount,
+            Environment.ProcessorCount) |> ignore
 
         for path in paths do
             let stopwatch = Stopwatch.StartNew()
