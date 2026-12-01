@@ -1,6 +1,7 @@
 ﻿namespace Hearts.PlayModel
 
 open System
+open System.Diagnostics
 open System.IO
 open System.Runtime
 open System.Text
@@ -36,6 +37,7 @@ module Program =
         let numGames = 20_000
 
         for path in paths do
+            let stopwatch = Stopwatch.StartNew()
             use model =
                 AdvantageModel.load
                     settings.HiddenSize
@@ -48,7 +50,7 @@ module Program =
                     numGames
                     (fun _ -> Killer.player)
                     (Strategy.createPlayerSeeded model)
-            printfn $"{Path.GetFileName(path)}: {winRate}"
+            printfn $"{Path.GetFileName(path)}: {winRate} ({stopwatch.Elapsed} elapsed, {Process.GetCurrentProcess().Threads.Count} threads)"
 
     [<EntryPoint>]
     let main argv =
