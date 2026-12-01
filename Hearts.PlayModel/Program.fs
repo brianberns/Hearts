@@ -40,7 +40,6 @@ module Program =
         let numGames = 20_000
 
             // prevent thread explosion
-        torch.set_num_threads 1
         ThreadPool.SetMaxThreads(
             Environment.ProcessorCount,
             Environment.ProcessorCount) |> ignore
