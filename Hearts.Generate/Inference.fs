@@ -41,7 +41,7 @@ module Inference =
                             // wait for given packing to complete on the CPU
                         let packed = packing.Result
 
-                            // start packng the next chunk, if there is one
+                            // start packing the next chunk, if there is one
                         let nextPacking =
                             if i + 1 < chunks.Length then startPacking (i + 1)
                             else Task.FromResult Array.empty   // nothing left to pack
