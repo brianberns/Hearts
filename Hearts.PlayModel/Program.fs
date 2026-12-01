@@ -6,8 +6,6 @@ open System.IO
 open System.Runtime
 open System.Text
 
-open Microsoft.Extensions.FileSystemGlobbing
-
 open Hearts
 open Hearts.Heuristic
 open Hearts.Learn
@@ -20,10 +18,13 @@ module Program =
         if argv.Length = 0 then
             seq { "AdvantageModel.pt" }
         else
-            let matcher = Matcher()
-            for arg in argv do
-                matcher.AddInclude(arg) |> ignore
-            matcher.GetResultsInFullPath(".")
+            seq {
+                for arg in argv do
+                    let full = Path.GetFullPath(arg)
+                    yield! Directory.GetFiles(
+                        Path.GetDirectoryName(full),
+                        Path.GetFileName(full))
+            }
 
     let run paths =
 
