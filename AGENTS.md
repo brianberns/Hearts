@@ -150,7 +150,19 @@ recorded before 2026-11-23 (commit 10f0996) used the Q♠-breaks-hearts rule eve
   info sets that need a strategy: about 142,000 per deal at iteration 2 (2026-11-29). `inferprof` times the
   CPU steps of batch inference on a 50,000-row chunk: 1.34 s on one thread (encode, float arrays, `array2D`,
   tensor), about 90% of a batch's time, against about 0.15 s packed to bits in parallel. Its first torch
-  call loads libtorch (about 4 s), so don't read the first run's tensor time.
+  call loads libtorch (about 4 s), so don't read the first run's tensor time. It also reports bytes allocated
+  and time per info set, and checks `EncodeFill.encode` (a prototype of `encode` that writes every part into
+  one array) against `Encoding.encode`.
+- `genidle <model> <batches> [current | fill] [pipelined | serial]` splits a real deal batch's time (model on
+  the GPU) into phases, with the cores each used, GPU-busy time and GC. It holds an instrumented copy of
+  `Inference.complete` and its pipeline as of 7dd48ae: refresh it when those change. Findings (2026-11-30,
+  a deal-level i002 model, 25 deals a batch, chunks of 25,000, seconds per batch): the CPU, not the GPU,
+  is the limit (GPU busy 35–46%), so overlapping groups of deals wouldn't pay. Before the loop `pack`
+  (7dd48ae), 18.8 serial and 15.6–16.1 pipelined; with it, 16.3 and 14.3–14.9; `fill` as well, 14.5–14.7
+  and 13.5–13.7. GC pauses about 5 s a batch either way, from the batch's large live tree. The pipeline
+  written as an `Array.mapFold` over tasks, packing one chunk ahead (now Inference's), matched the async
+  version it replaced; packing every chunk at once was slower (16.7–17.3 s). An F# `task { }` runs its body
+  synchronously until its first `let!`, so background work needs `Task.Run`.
 - `lambda <seed> <games>` tabulates the win chance a point of deal-level payoff is worth, by leader score, to
   choose λ for a blended payoff ΔW + λ·d. Not yet run.
 

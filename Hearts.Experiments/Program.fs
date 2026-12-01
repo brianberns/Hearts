@@ -36,6 +36,10 @@
 ///    packcheck <store folder> <samples>
 ///    fitcheck <store folder> <samples> <model> ...
 ///    scalecheck <store folder> <samples> <epochs> <scale> ...
+///    genprof <deals>, inferprof <deals>
+///        profile Hearts.Generate's traversal and inference steps without a model or GPU
+///    genidle <model> <batches> [current | fill] [pipelined | serial]
+///        where the time goes in Hearts.Generate's deal batches, with the model on the GPU
 ///    lambda <seed> <games>
 ///        tabulates the win chance a point of deal-level payoff is worth, by leader score, to choose λ
 ///        for a blended payoff ΔW + λ·d
@@ -69,6 +73,8 @@ let main argv =
         | [| "lambda"; seed; games |] -> Lambda.run (int seed) (int games); 0
         | [| "inferprof"; deals |] -> InferProf.run (int deals); 0
         | [| "genprof"; deals |] -> GenProf.run (int deals); 0
+        | [| "genidle"; model; batches |] -> GenIdle.run model (int batches) "current" "pipelined"; 0
+        | [| "genidle"; model; batches; encoder; inference |] -> GenIdle.run model (int batches) encoder inference; 0
         | [| "gpu"; model; games; rounds |] -> Gpu.run model (int games) (int rounds) false; 0
         | [| "gpu"; model; games; rounds; "scoped" |] -> Gpu.run model (int games) (int rounds) true; 0
         | _ ->

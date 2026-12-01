@@ -141,3 +141,29 @@ module InferProf =
             time "encode only, in parallel" (fun () -> chunk |> Array.Parallel.map Encoding.encode) |> ignore
             time "Encoding.pack only, in parallel (pre-encoded)" (fun () -> encodings |> Array.Parallel.map Encoding.pack) |> ignore
         printfn $"  server GC: {System.Runtime.GCSettings.IsServerGC}"
+
+            // bytes allocated and time per info set, on one thread
+        let allocPer name f =
+            f () |> ignore    // warm up
+            let a0 = GC.GetAllocatedBytesForCurrentThread()
+            let sw = Stopwatch.StartNew()
+            f () |> ignore
+            let t = sw.Elapsed.TotalMilliseconds
+            printfn $"  {name,-28} {float (GC.GetAllocatedBytesForCurrentThread() - a0) / float n,9:F0} bytes/info set  {1000.0 * t / float n,6:F2} us/info set"
+        printfn "Allocation, on one thread:"
+        allocPer "Encoding.encode" (fun () -> chunk |> Array.map Encoding.encode)
+        allocPer "EncodeFill.encode" (fun () -> chunk |> Array.map EncodeFill.encode)
+        allocPer "Encoding.pack (pre-encoded)" (fun () -> encodings |> Array.map Encoding.pack)
+
+            // check: EncodeFill.encode against Encoding.encode, with and without game scores
+        let scored =
+            let rng = Random(1)
+            let scores =
+                Seq.initInfinite (fun _ -> GameScore.generate Rules.arena rng)
+                    |> Seq.concat |> Seq.take n |> Seq.toArray
+            Array.map2 (fun (i : InformationSet) s -> { i with GameScore = s }) chunk scores
+        let fillMismatches =
+            Array.append chunk scored
+                |> Array.Parallel.map (fun i -> EncodeFill.encode i <> Encoding.encode i)
+                |> Array.filter id |> Array.length
+        printfn $"  EncodeFill.encode differs from Encoding.encode in {fillMismatches} of {2 * n} info sets (half with game scores)"
