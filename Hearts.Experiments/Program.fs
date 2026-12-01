@@ -25,8 +25,9 @@
 ///    packcheck <store folder> <samples>
 ///        checks AdvantageSampleStore.readPacked and Encoding.unpackMany against readSample on the CPU, and
 ///        times both
-///    fitcheck <store folder> <samples> <model> ...
-///        how well each model fits the stores' regrets, by leader score
+///    fitcheck <stores> <samples> <model> ...
+///        how well each model fits the stores' regrets, by leader score (stores: a folder, or store files and
+///        folders separated by ";")
 ///    scalecheck <store folder> <samples> <epochs> <scale> ...
 ///        trains a fresh network on the GPU with the regrets multiplied by each scale
 ///    inferprof <deals>
@@ -59,5 +60,5 @@ let main argv =
         | [| "genidle"; model; batches |] -> GenIdle.run model (int batches) "current" "pipelined"; 0
         | [| "genidle"; model; batches; encoder; inference |] -> GenIdle.run model (int batches) encoder inference; 0
         | _ ->
-            eprintfn "usage: Hearts.Experiments bench <model> <games> [torch threads] | benchmark <model> <seed> <games> | tune <seed> <games> [variation ...] | wdata <model> <seed> <games> <output.csv> | wexact <data.csv> <gamescore | empirical> [output.bin] | wcurve <data.csv> <table.bin> <steps> [form ...] | lambda <seed> <games> | packcheck <store folder> <samples> | fitcheck <store folder> <samples> <model> ... | scalecheck <store folder> <samples> <epochs> <scale> ... | inferprof <deals> | genidle <model> <batches> [current | fill] [pipelined | serial] | stress <model> <seconds> <threads> <variant>"
+            eprintfn "usage: Hearts.Experiments bench <model> <games> [torch threads] | benchmark <model> <seed> <games> | tune <seed> <games> [variation ...] | wdata <model> <seed> <games> <output.csv> | wexact <data.csv> <gamescore | empirical> [output.bin] | wcurve <data.csv> <table.bin> <steps> [form ...] | lambda <seed> <games> | packcheck <store folder> <samples> | fitcheck <stores> <samples> <model> ... | scalecheck <store folder> <samples> <epochs> <scale> ... | inferprof <deals> | genidle <model> <batches> [current | fill] [pipelined | serial] | stress <model> <seconds> <threads> <variant>"
             1

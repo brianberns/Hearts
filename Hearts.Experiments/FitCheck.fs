@@ -15,9 +15,14 @@ open Hearts.Learn
 /// Where the game score starts in an encoding, and its thermometer width per seat (Encoding.fs).
 let private gameScoreStart = Model.inputSize - 4 * Encoding.gameScoreCap
 
-let run folder nSamples (modelPaths : string[]) =
+/// Runs the check on the stores given as a folder or a list of store files and folders, separated by ";".
+let run (storesArg : string) nSamples (modelPaths : string[]) =
     let stores =
-        Directory.GetFiles(folder, "AdvantageSamples-*.bin") |> Array.sort |> Array.map AdvantageSampleStore.openRead
+        storesArg.Split(';', StringSplitOptions.RemoveEmptyEntries)
+            |> Array.collect (fun path ->
+                if Directory.Exists path then Directory.GetFiles(path, "AdvantageSamples-*.bin") |> Array.sort
+                else [| path |])
+            |> Array.map AdvantageSampleStore.openRead
     let rng = Random(5)
     let pairs = Array.init nSamples (fun _ -> let i = rng.Next(stores.Length) in struct (i, rng.NextInt64(stores[i].Count)))
     let encodings = Array.zeroCreate<byte> (nSamples * Encoding.packedSize)
