@@ -56,5 +56,6 @@ module Program =
     [<EntryPoint>]
     let main argv =
         Console.OutputEncoding <- Encoding.UTF8
+        Environment.SetEnvironmentVariable("OMP_NUM_THREADS", "1")   // performance optimization to avoid thread explosion
         parse argv |> run
         0
