@@ -5,8 +5,11 @@ open System.Diagnostics
 open System.IO
 open System.Runtime
 open System.Text
+open System.Threading
 
 open Microsoft.Extensions.FileSystemGlobbing
+
+open TorchSharp
 
 open Hearts
 open Hearts.Heuristic
