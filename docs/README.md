@@ -113,10 +113,10 @@ An information set contains all information known to a player about the game sta
 * The current player's seat (West, North, East, or South).
 * The current player's hand.
 * Card exchange details:
-  * The direction of the pass (Left, Right, Across, or Hold).
+  * The direction of the exchange (Left, Right, Across, or Hold).
   * The set of cards passed by the current player so far, if any.
   * The set of cards passed to the current player, if the exchange is over.
-* The set of cards played so far (and which players played them), organized chronologically into tricks.
+* The set of cards played so far, and which players played them, organized chronologically into tricks.
 * The score of the game at the start of the deal.
 
 From an information set, one can deduce:
@@ -223,19 +223,19 @@ This graph was generated retrospectively by choosing the best player from Iterat
 
 ## Training details
 
-One of the few constants I encountered in training a Hearts model is that more sample data produces better results. For each iteration, I aimed to traverse about 100,000 deals, producing about 1,000 samples per deal, for a total of approximately 100,000,000 samples per iteration. This is a large amount of data, amounting to about 100 GB of packed binary files over five iterations. The entire process took several days, running mostly on my desktop computer (Intel i9-12900 CPU with a NVIDIA GeForce RTX 3070 GPU), with minor assistance from an old laptop and a Vast.ai instance for sample generation.
+One of the few constants I encountered in training a Hearts model is that more sample data produces better results. For each iteration, I aimed to traverse at least 100,000 deals, producing about 1,000 samples per deal, for a total of more than 100,000,000 samples per iteration. This is a large amount of data, amounting to 100+ GB of packed binary files over all the iterations. The entire process took several days, running mostly on my desktop computer (Intel i9-12900 CPU with a NVIDIA GeForce RTX 3070 GPU), with minor assistance from an old laptop.
 
-* **Iteration 1**: ~~I generated approximately 200,000,000 samples from a random player. Since no neural network inference was involved, this is much faster than sample generation in subsequent iterations. A model was then trained on all the samples. It's remarkable that a fairly strong Hearts player can be created just from a large amount of random play data.~~ *Update: Forensic investigation shows that I actually used a heuristic player to generate these initial samples. That approach turned out to be a failed experiment (or so I thought), but apparently the data still got used for the subsequent training.*
+### Deal-level training
 
-* **Iteration 2**: I generated approximately 100,000,000 more samples from the best Iteration 1 model and trained a new model from those samples plus ~100,000,000 of the Iteration 1 samples.
+* **Iteration 1**: I generated six deal-level sample stores of about 19 million samples each. Using these, I ran a training iteration for eight epochs, reaching a win rate of 6.9% against a strong heuristic player based on *Killer Hearts*. In retrospect, I should probably have allowed training to continue for more epochs, but this was still a good start.
 
-* **Iteration 3**: I generated ~80,000,000 samples from the best Iteration 2 model and trained a new model from those new samples plus ~80,000,000 of the Iteration 1 samples. No samples from Iteration 2 were used. My thinking at the time was that using Iteration 1 samples would be better at keeping training "on track", but I'm no longer confident that this is true.
+* **Iteration 2**: I generated three new sample stores from the best Iteration 1 checkpoint and used them along with three of the Iteration 1 samples stores. Training ran for 46 epochs, maxing out at a 15.5% win rate.
 
-* **Iteration 4**: I generated ~90,000,000 samples from the best Iteration 3 model and again trained a new model from those plus ~80,000,000 of the Iteration 1 samples. The graph above implies that the resulting model was a no better than the previous iteration's result, but I was not aware of this at the time.
+### Game-level training
 
-* **Iteration 5**: I generated ~120,000,000 new samples from the best Iteration 4 model and trained a new model from those plus about 90,000,000 samples from Iteration 4. This seemed to produce a much stronger player than re-using Iteration 1 samples again.
+* **Iteration 1**: I generated six game-level sample stores of about 19 million samples each. Using these, I ran a training iteration for 37 epochs, the best of which achieved a win rate of 6.4% against the heuristic player.
 
-I stopped at this point, but it's entirely possible that another iteration would produce an even stronger player. There's no way to know how close we are to an actual Nash equilibrium.
+* **Iteration 2**: I generated three new sample stores from the best Iteration 1 checkpoint and used them along with three of the Iteration 1 samples stores. Training ran for 41 epochs, maxing out at a 11.0% win rate. Although this was well below the deal-level win rate, I still considered it a good outcome, due to the much higher noisiness of game-level regrets.
 
 # Footnotes
 
