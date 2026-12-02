@@ -229,13 +229,53 @@ One of the few constants I encountered in training a Hearts model is that more s
 
 * **Iteration 1**: I generated six deal-level sample stores of about 19 million samples each. Using these, I ran a training iteration for eight epochs, reaching a win rate of 6.9% against a strong heuristic player based on *Killer Hearts*. In retrospect, I should probably have allowed training to continue for more epochs, but this was still a good start.
 
+ID | Source iteration | # samples
+:--- | -----: | -----:
+07249 | 1 | 19,125,315
+15916 | 1 | 19,083,034
+24704 | 1 | 19,138,772
+33510 | 1 | 19,080,417
+45422 | 1 | 18,902,725
+52879 | 1 | 18,998,725
+*Total* | | 114,328,988
+
 * **Iteration 2**: I generated three new sample stores from the best Iteration 1 checkpoint and used them along with three of the Iteration 1 samples stores. Training ran for 46 epochs, maxing out at a 15.5% win rate.
+
+ID | Source iteration | # samples
+:--- | -----: | -----:
+07249 | 1 | 19,125,315
+15916 | 1 | 19,083,034
+24704 | 1 | 19,138,772
+09114 | 2 | 18,646,710
+62925 | 2 | 18,758,566
+83338 | 2 | 18,551,803
+*Total* | | 113,304,200
 
 ### Game-level training
 
 * **Iteration 1**: I generated six game-level sample stores of about 19 million samples each. Using these, I ran a training iteration for 37 epochs, the best of which achieved a win rate of 6.4% against the heuristic player.
 
+ID | Source iteration | # samples
+:--- | -----: | -----:
+05100 | 1 | 19,120,386
+19371 | 1 | 18,940,940
+33916 | 1 | 18,974,056
+53870 | 1 | 18,876,628
+68283 | 1 | 19,085,478
+78248 | 1 | 18,954,552
+*Total* | | 113,952,040
+
 * **Iteration 2**: I generated three new sample stores from the best Iteration 1 checkpoint and used them along with three of the Iteration 1 samples stores. Training ran for 41 epochs, maxing out at a 11.0% win rate. Although this was well below the deal-level win rate, I still considered it a good outcome, due to the much higher noisiness of game-level regrets.
+
+ID | Source iteration | # samples
+:--- | -----: | -----:
+19371 | 1 | 18,940,940
+68283 | 1 | 19,085,478
+78248 | 1 | 18,954,552
+00191 | 2 |
+15094 | 2 |
+30190 | 2 |
+*Total* | | 
 
 # Footnotes
 
