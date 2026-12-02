@@ -15,9 +15,14 @@ open Hearts.Learn
 /// Where the game score starts in an encoding, and its thermometer width per seat (Encoding.fs).
 let private gameScoreStart = Model.inputSize - 4 * Encoding.gameScoreCap
 
-let run folder nSamples (modelPaths : string[]) =
+/// Runs the check on the stores given as a folder or a list of store files and folders, separated by ";".
+let run (storesArg : string) nSamples (modelPaths : string[]) =
     let stores =
-        Directory.GetFiles(folder, "AdvantageSamples-*.bin") |> Array.sort |> Array.map AdvantageSampleStore.openRead
+        storesArg.Split(';', StringSplitOptions.RemoveEmptyEntries)
+            |> Array.collect (fun path ->
+                if Directory.Exists path then Directory.GetFiles(path, "AdvantageSamples-*.bin") |> Array.sort
+                else [| path |])
+            |> Array.map AdvantageSampleStore.openRead
     let rng = Random(5)
     let pairs = Array.init nSamples (fun _ -> let i = rng.Next(stores.Length) in struct (i, rng.NextInt64(stores[i].Count)))
     let encodings = Array.zeroCreate<byte> (nSamples * Encoding.packedSize)
@@ -43,14 +48,19 @@ let run folder nSamples (modelPaths : string[]) =
 
     for path in modelPaths do
         use model = AdvantageModel.load AdvantageModel.standardHiddenSize 4 torch.CPU path
+            // Hearts.Train multiplies game-level regrets by 100 (Trainer.regretScale), so such a model's
+            // outputs are 100 times the stored regrets
+        let outputScale = if model.IsGameLevel then 100f else 1f
         let outputs =
             use _ = torch.no_grad()
             [| for chunk in 0 .. 5000 .. nSamples - 1 do
                 let n = min 5000 (nSamples - chunk)
+                use _ = torch.NewDisposeScope()   // keeps the model's intermediate tensors alive (TorchSharp #1583)
                 use x = inputs.narrow(0, int64 chunk, int64 n)
                 use y = model.forward(x)
                 yield! y.contiguous().data<float32>().ToArray() |]
-        printfn $"{Path.GetFileName path} (game level: {model.IsGameLevel})"
+                |> Array.map (fun v -> v / outputScale)
+        printfn $"{Path.GetFileName path} (game level: {model.IsGameLevel}, outputs divided by {outputScale})"
         printfn "  %-8s %8s %12s %12s %8s %10s %10s" "leader" "samples" "zero MSE" "model MSE" "corr" "best hit" "by chance"
         for b in -1 .. 5 do
             let rows = [| for i in 0 .. nSamples - 1 do if b < 0 || bins[i] = b then i |]

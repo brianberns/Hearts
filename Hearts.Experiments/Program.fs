@@ -3,6 +3,9 @@
 ///    bench <model> <games> [torch threads]
 ///        times the model, model at South vs three Killer, at 1, 2, 4, 8 and all cores' threads, and checks
 ///        that it plays the same in parallel as sequentially
+///    stress <model> <seconds> <threads> <variant>
+///        calls the model on single info sets from many threads, as tournament players do (variants: full,
+///        nogamelevel, float, unpack)
 ///    benchmark <model> <seed> <games>
 ///        the benchmark for model training: the model vs three Killer Hearts V8
 ///    tune <seed> <games> [variation ...]
@@ -22,8 +25,9 @@
 ///    packcheck <store folder> <samples>
 ///        checks AdvantageSampleStore.readPacked and Encoding.unpackMany against readSample on the CPU, and
 ///        times both
-///    fitcheck <store folder> <samples> <model> ...
-///        how well each model fits the stores' regrets, by leader score
+///    fitcheck <stores> <samples> <model> ...
+///        how well each model fits the stores' regrets, by leader score (stores: a folder, or store files and
+///        folders separated by ";")
 ///    scalecheck <store folder> <samples> <epochs> <scale> ...
 ///        trains a fresh network on the GPU with the regrets multiplied by each scale
 ///    inferprof <deals>
@@ -52,8 +56,9 @@ let main argv =
         | args when args.Length >= 4 && args[0] = "fitcheck" -> FitCheck.run args[1] (int args[2]) args[3..]; 0
         | args when args.Length >= 5 && args[0] = "scalecheck" -> ScaleCheck.run args[1] (int args[2]) (int args[3]) (args[4..] |> Array.map float32); 0
         | [| "inferprof"; deals |] -> InferProf.run (int deals); 0
+        | [| "stress"; model; seconds; threads; variant |] -> Stress.run model (int seconds) (int threads) variant; 0
         | [| "genidle"; model; batches |] -> GenIdle.run model (int batches) "current" "pipelined"; 0
         | [| "genidle"; model; batches; encoder; inference |] -> GenIdle.run model (int batches) encoder inference; 0
         | _ ->
-            eprintfn "usage: Hearts.Experiments bench <model> <games> [torch threads] | benchmark <model> <seed> <games> | tune <seed> <games> [variation ...] | wdata <model> <seed> <games> <output.csv> | wexact <data.csv> <gamescore | empirical> [output.bin] | wcurve <data.csv> <table.bin> <steps> [form ...] | lambda <seed> <games> | packcheck <store folder> <samples> | fitcheck <store folder> <samples> <model> ... | scalecheck <store folder> <samples> <epochs> <scale> ... | inferprof <deals> | genidle <model> <batches> [current | fill] [pipelined | serial]"
+            eprintfn "usage: Hearts.Experiments bench <model> <games> [torch threads] | benchmark <model> <seed> <games> | tune <seed> <games> [variation ...] | wdata <model> <seed> <games> <output.csv> | wexact <data.csv> <gamescore | empirical> [output.bin] | wcurve <data.csv> <table.bin> <steps> [form ...] | lambda <seed> <games> | packcheck <store folder> <samples> | fitcheck <stores> <samples> <model> ... | scalecheck <store folder> <samples> <epochs> <scale> ... | inferprof <deals> | genidle <model> <batches> [current | fill] [pipelined | serial] | stress <model> <seconds> <threads> <variant>"
             1
