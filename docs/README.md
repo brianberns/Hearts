@@ -73,17 +73,13 @@ Some simplifications to Deep CFR are possible when applying it to Hearts:
 
 ### Zero-Sum, two-player
 
-In order to apply Deep CFR to Hearts, we must consider Hearts as a zero-sum game. In particular, we need to define a function that determines each player's payoff at the end of deal such that all the players' payoffs together sum to zero.
+In order to apply Deep CFR to Hearts, we must consider Hearts as a zero-sum game. In particular, we need to define a function that determines each player's payoff at the end of deal such that all the players' payoffs together sum to zero. Using such a payoff function, Hearts can be seen as a cutthroat two-player game in which each player is simply trying to maximize their own payoff versus the combined payoff of the other players. It's "me vs. the world".
 
-Using such a payoff function, Hearts can be seen as a cutthroat two-player game in which each player is simply trying to maximize their own payoff versus the combined payoff of the other players. It's "me vs. the world".
-
-However, because a game of Hearts ends only when one of the players reaches 100 points, it can sometimes benefit players to cooperate near the end of a game in order to avoid going over the limit. For example, if South is the current low-scorer, and North is near 100 points, East might try to make South take the Queen of Spades instead of giving it to North, which would end the game.
+Because a game of Hearts ends only when one of the players reaches 100 points, it can sometimes benefit players to cooperate near the end of a game in order to avoid going over the limit. For example, if South is the current low-scorer, and North is near 100 points, East might try to make South take the Queen of Spades instead of giving it to North, which would end the game. An ideal payoff function would have to account for such possibilities.
 
 ### Deal-level payoff
 
-A deal-level payoff ignores the score of the game entirely and considers only each player's outcome with a particular deal. Under such a payoff function, a player does well in a deal by either taking as few points as possible or (even better) shooting the moon.
-
-Like the [fabled scorpion](https://en.wikipedia.org/wiki/The_Scorpion_and_the_Frog), deal-level players never cooperate, even when it means their own destruction. This approach is nonetheless still good enough to dominate game-aware heuristic players, like *Killer Hearts*, over the course of a full game.[^3]
+A deal-level payoff ignores the score of the game entirely and considers only each player's outcome with a particular deal. Under such a payoff function, a player does well in a deal by either taking as few points as possible or (even better) shooting the moon. Like the [fabled scorpion](https://en.wikipedia.org/wiki/The_Scorpion_and_the_Frog), deal-level players never cooperate, even when it means their own destruction. This approach is nonetheless still good enough to dominate game-aware heuristic players, like *Killer Hearts*, over the course of a full game.[^3]
 
 There are 26 points in each Hearts deal: one point for each Heart card, and thirteen points for the Queen of Spades. To convert a Hearts deal to a zero-sum game, we define a payoff function that subtracts each player's score from the average score of the other players. This ensures that the sum of all deal-level payoffs is always zero. For example:
 
@@ -99,7 +95,7 @@ Note that the sign of the payoff is reversed so that taking more points results 
 
 ### Game-level payoff
 
-Modeling game-level play correctly requires a payoff function that is not explicitly defined by the rules of Hearts. For example, is it better to play it safe and finish in second place rather than take a big risk and finish last? One simple answer is to reward one point to the winning player and no points to the other players. This is the approach taken by *Killer Hearts* and other strong Hearts programs.
+Modeling game-level play requires a payoff function that is not explicitly defined by the rules of Hearts. For example, is it better to play conservatively and finish in second place rather than take a risk and possibly finish last? The rule we adopt is to reward one point to the winning player and no points to the other players. This all-or-nothing reward structure encourages the most aggressive play.
 
 *[Insert description here.]*
 
