@@ -35,6 +35,7 @@ module Program =
     /// Generates samples for the next iteration.
     [<EntryPoint>]
     let main argv =
+
         Console.OutputEncoding <- Encoding.UTF8
 
             // parse command line
