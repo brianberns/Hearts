@@ -5,6 +5,8 @@
   ♠️♥️♦️♣️ <a href="https://www.bernsrite.com/Hearts">Play Hearts against a superhuman AI</a> ♣️♦️♥️♠️
 </div>
 
+*Last update: December 2006*
+
 # Overview
 
 The card game [Hearts](https://en.wikipedia.org/wiki/Hearts_(card_game)) is difficult for a computer to master because it has a large game tree with elements of chance and uncertainty. [Deep Counterfactual Regret Minimization](https://arxiv.org/abs/1811.00164) (Deep CFR) is an algorithm designed specifically to tackle such games. We use a simplified version of Deep CFR to train an AI that plays Hearts at a superhuman level!
@@ -272,10 +274,10 @@ ID | Source iteration | # samples
 19371 | 1 | 18,940,940
 68283 | 1 | 19,085,478
 78248 | 1 | 18,954,552
-00191 | 2 |
-15094 | 2 |
-30190 | 2 |
-*Total* | | 
+00191 | 2 | 18,576,774
+15094 | 2 | 18,529,825
+30190 | 2 | 18,656,495
+*Total* | | 112,744,064
 
 # Footnotes
 
