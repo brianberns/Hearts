@@ -51,7 +51,7 @@ module Program =
                     numGames
                     (fun _ -> Killer.player)
                     (Strategy.createPlayerSeeded model)
-            printfn $"{Path.GetFileName(path)}: {winRate} ({stopwatch.Elapsed} elapsed, {Process.GetCurrentProcess().Threads.Count} threads)"
+            printfn $"{Path.GetFileName(path)}: {winRate} ({stopwatch.Elapsed} elapsed)"
 
     [<EntryPoint>]
     let main argv =
