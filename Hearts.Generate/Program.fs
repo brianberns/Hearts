@@ -11,7 +11,7 @@ open Hearts.Learn
 module Program =
 
     /// Parses command line arguments.
-    let private parse (argv : string[]) =
+    let private parse (argv : _[]) =
         match argv.Length with
             | 0 -> true, None, 0   // assume game-level payoff by default
             | 1 ->

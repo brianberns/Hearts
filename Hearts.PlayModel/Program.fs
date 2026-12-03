@@ -30,7 +30,7 @@ module Program =
 
         let settings =
             let writer = TensorBoard.createWriter ()
-            Settings.create writer
+            Settings.create true writer   // payoff level doesn't matter
         Settings.write settings
 
         printfn $"Server garbage collection: {GCSettings.IsServerGC}"

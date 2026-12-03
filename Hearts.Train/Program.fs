@@ -10,41 +10,36 @@ open Hearts.Model
 
 module Program =
 
-    let run () =
+    /// Parses command line arguments.
+    let parse (argv : _[]) =
 
-            // get settings
-        let settings =
-            let writer = TensorBoard.createWriter ()
-            Settings.create writer
-        Settings.write settings
-        if settings.Verbose then
-            printfn "Settings:"
-            printfn $"   Server garbage collection: {GCSettings.IsServerGC}"
-            printfn $"   Game level payoff: {settings.GameLevelPayoff}"
-            printfn $"   Hidden size: {settings.HiddenSize}"
-            printfn $"   # hidden layers: {settings.NumHiddenLayers}"
-            printfn $"   # training epochs: {settings.NumTrainingEpochs}"
-            printfn $"   Training batch size: {settings.TrainingBatchSize}"
-            printfn $"   Training sub-batch size: {settings.TrainingSubBatchSize}"
-            printfn $"   Dropout rate: {settings.DropoutRate}"
-            printfn $"   Learning rate: {settings.LearningRate}"
-            printfn $"   # evaluation games: {settings.NumEvaluationGames}"
-            printfn $"   Device: {settings.Device}"
-            printfn $"   Model directory: {settings.ModelDirPath}"
-            printfn $"   Model input size: {Model.inputSize}"
-            printfn $"   Model output size: {Model.outputSize}"
+            // get file paths
+        let paths =
+            [|
+                for arg in argv do
+                    let full = Path.GetFullPath(arg)
+                    yield! Directory.GetFiles(
+                        Path.GetDirectoryName(full),
+                        Path.GetFileName(full))
+            |]
+
+            // determine payoff level
+        let isGameLevelPayoff =
+            paths
+                |> Seq.map (fun (path : string) ->
+                    let chunks = path.Split("-")
+                    chunks.Length >= 2 && chunks[1] = "Game")   // e.g. "AdvantageSamples-Game-i001-15916.bin"
+                |> Seq.distinct
+                |> Seq.exactlyOne
+
+        paths, isGameLevelPayoff
+
+    /// Runs training.
+    let run settings paths =
 
             // get training data
         let sampleStores =
-            let pattern =
-                let level =
-                    if settings.GameLevelPayoff then "Game"
-                    else "Deal"
-                $"AdvantageSamples-{level}-*.bin"
-            DirectoryInfo(settings.ModelDirPath)
-                .GetFiles(pattern)
-                |> Array.map (
-                    _.FullName >> AdvantageSampleStore.openRead)
+            Array.map AdvantageSampleStore.openRead paths
 
         if sampleStores.Length > 0 then
 
@@ -68,6 +63,38 @@ module Program =
         elif settings.Verbose then
             printfn "No sample stores found"
 
-    Console.OutputEncoding <- Encoding.UTF8
-    Environment.SetEnvironmentVariable("OMP_NUM_THREADS", "1")   // performance optimization to avoid thread explosion
-    run ()
+    /// Generates samples for the next iteration.
+    [<EntryPoint>]
+    let main argv =
+
+        Console.OutputEncoding <- Encoding.UTF8
+
+            // parse command line
+        let paths, isGameLevel = parse argv
+
+            // get settings
+        let settings =
+            let writer = TensorBoard.createWriter ()
+            Settings.create isGameLevel writer
+        Settings.write settings
+        if settings.Verbose then
+            printfn "Settings:"
+            printfn $"   Server garbage collection: {GCSettings.IsServerGC}"
+            printfn $"   Game level payoff: {settings.GameLevelPayoff}"
+            printfn $"   Hidden size: {settings.HiddenSize}"
+            printfn $"   # hidden layers: {settings.NumHiddenLayers}"
+            printfn $"   # training epochs: {settings.NumTrainingEpochs}"
+            printfn $"   Training batch size: {settings.TrainingBatchSize}"
+            printfn $"   Training sub-batch size: {settings.TrainingSubBatchSize}"
+            printfn $"   Dropout rate: {settings.DropoutRate}"
+            printfn $"   Learning rate: {settings.LearningRate}"
+            printfn $"   # evaluation games: {settings.NumEvaluationGames}"
+            printfn $"   Device: {settings.Device}"
+            printfn $"   Model directory: {settings.ModelDirPath}"
+            printfn $"   Model input size: {Model.inputSize}"
+            printfn $"   Model output size: {Model.outputSize}"
+
+            // run training
+        run settings paths
+
+        0

@@ -51,9 +51,9 @@ type Settings =
 module Settings =
 
     /// Creates default settings.
-    let create writer =
+    let create isGameLevel writer =
         {
-            GameLevelPayoff = true
+            GameLevelPayoff = isGameLevel
             HiddenSize = AdvantageModel.standardHiddenSize
             NumHiddenLayers = 4
             NumTrainingEpochs = 100
