@@ -253,6 +253,18 @@ ID | Source iteration | # samples
 83338 | 2 | 18,551,803
 *Total* | | 113,304,200
 
+* **Iteration 3**:
+
+ID | Source iteration | # samples
+:--- | -----: | -----:
+07249 | 1 | 19,125,315
+15916 | 1 | 19,083,034
+09114 | 2 | 18,646,710
+62925 | 2 | 18,758,566
+40659 | 3 | 19,139,881
+55227 | 3 | 19,104,204
+*Total* | | 113,857,710
+
 ### Game-level training
 
 * **Iteration 1**: I generated six game-level sample stores of about 19 million samples each. Using these, I ran a training iteration for 37 epochs, the best of which achieved a win rate of 6.4% against the heuristic player.
@@ -278,6 +290,21 @@ ID | Source iteration | # samples
 15094 | 2 | 18,529,825
 30190 | 2 | 18,656,495
 *Total* | | 112,744,064
+
+* **Iteration 3**:
+
+ID | Source iteration | # samples
+:--- | -----: | -----:
+19371 | 1 | 18,940,940
+68283 | 1 | 19,085,478
+78248 | 1 | 18,954,552
+00191 | 2 | 18,576,774
+15094 | 2 | 18,529,825
+30190 | 2 | 18,656,495
+05569 | 3 | 19,076,623
+17044 | 3 | 18,901,633
+28366 | 3 | 18,975,503
+*Total* | | 169,697,823
 
 # Footnotes
 
