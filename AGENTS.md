@@ -156,7 +156,15 @@ W, each seat's chance of winning the game from the start of a deal (the game-lev
   constants, so it follows any change to them; the constants in `WinChance` come from wcurve and would need
   refitting if GameScore changed much. It takes about 100 µs per game score, cached per traversal.
 - `lambda <seed> <games>` tabulates the win chance a point of deal-level payoff is worth, by leader score, to
-  choose λ for a blended payoff ΔW + λ·d. Not yet run: Brian wants plain W to get another iteration first.
+  choose λ for a blended payoff ΔW + λ·d. Run 2026-12-03 (seed 2, 5,000 games, 43,901 deal starts, 26 min):
+  the slope c of ΔW on d is nearly constant, 0.0091–0.0095 a point at every leader score, so one λ ≈ 0.0093
+  fits the whole game. What changes is how much of ΔW the points explain (correlation c / (RMS ΔW / RMS d)):
+  0.97 with the leader under 10, 0.86 at 40–49, 0.65 at 70–79, 0.45 at 90–99. So early in a game ΔW is
+  almost exactly 0.0093·d, and only the late game carries a game-level signal of its own; with λ = c the
+  deal term is about half the blended payoff's variance early and 18% at 90–99. Since Hearts.Train scales
+  game-level regrets ×100, a deal-level model's outputs are already about the right size (×0.93) for a
+  game-level one early in a game, which suits warm-starting game-level training from a deal-level model.
+  Brian set game-level work aside on 2026-12-03 to bring deal-level up to production first.
 
 Training:
 
