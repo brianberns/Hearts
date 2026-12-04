@@ -60,7 +60,7 @@ Until recently, there were few strong Hearts-playing programs, and the ones that
 
 There are several aspects of Hearts that make it particularly difficult to master for both computers and humans. For example, a good Hearts player cannot focus on just minimizing points taken. They must also be able to "shoot the moon" when possible, and try to prevent other players from shooting the moon. Balancing these goals requires a great deal of acumen.
 
-Hearts is also difficult because it operates on two different levels at the same time: the deal level and the game level. Early in a game, a player can concentrate mainly on the current deal, without much consideration of the score of the game. Towards the end of the game, however, the overal score takes on an overriding importance, and there are times when a good player should sacrifce deal-level performance for the sake of the game-level outcome. (For example, by deliberately taking points when not the low-scorer to prevent the high-scorer from going over 100 points, which would end the game.)
+Moreoever, because a game of Hearts ends only when one of the players reaches 100 points, it can sometimes benefit players to cooperate near the end of a game in order to avoid going over the limit. For example, if South is the current low-scorer, and North is near 100 points, East might try to make South take the Queen of Spades instead of giving it to North, which would end the game. Balancing the short-term goal of doing well in the current deal with long-term goal of winning the overall game is also very challenging.
 
 Although Hearts is neither a two-player nor a zero-sum game, this project serves as a demonstration that it is nonetheless still a good candidate for Deep CFR, with some adaptations.
 
@@ -77,8 +77,6 @@ Several simplifications to Deep CFR are possible when applying it to Hearts:
 ### Zero-Sum, two-player
 
 In order to apply Deep CFR to Hearts, we must consider Hearts as a zero-sum game. In particular, we need to define a function that determines each player's payoff at the end of deal such that all the players' payoffs together sum to zero. Using such a payoff function, Hearts can be seen as a cutthroat two-player game in which each player is simply trying to maximize their own payoff versus the combined payoff of the other players. It's "me vs. the world".
-
-Because a game of Hearts ends only when one of the players reaches 100 points, it can sometimes benefit players to cooperate near the end of a game in order to avoid going over the limit. For example, if South is the current low-scorer, and North is near 100 points, East might try to make South take the Queen of Spades instead of giving it to North, which would end the game. An ideal payoff function would have to account for such possibilities.
 
 ### Deal-level payoff
 
@@ -98,7 +96,7 @@ Note that the sign of the payoff is reversed so that taking more points results 
 
 ### Game-level payoff
 
-Modeling game-level play requires a payoff function that is not explicitly defined by the rules of Hearts. For example, is it better to play conservatively and finish in second place rather than take a risk and possibly finish last? The rule we adopt is to reward one point to the winning player and no points to the other players. This all-or-nothing reward structure encourages the most aggressive play.
+An ideal Hearts payoff function must also take the score of the game into account in order to make the best strategic decisions for winning the game. However, modeling such game-level play requires a payoff function that is not explicitly defined by the rules of Hearts. For example, is it better to play conservatively and finish in second place rather than take a risk and possibly finish last? The rule we adopt is to reward one point to the winning player and no points to the other players. This all-or-nothing reward structure encourages the most aggressive play.
 
 *[Insert description here.]*
 
