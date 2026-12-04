@@ -232,7 +232,7 @@ module Trainer =
 
     /// Evaluates the given model by playing it against a
     /// standard.
-    let private evaluate settings (model : AdvantageModel) =
+    let evaluate settings (model : AdvantageModel) =
 
             // copy model to CPU for stability and performance
         use cpuModel =

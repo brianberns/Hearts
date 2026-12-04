@@ -6,52 +6,57 @@ open System.IO
 open System.Runtime
 open System.Text
 
-open Hearts
-open Hearts.Heuristic
 open Hearts.Learn
 open Hearts.Model
 open Hearts.Train
 
 module Program =
 
+    /// Parses command line arguments.
     let parse (argv : _[]) =
-        if argv.Length = 0 then
-            seq { "AdvantageModel.pt" }
-        else
-            seq {
-                for arg in argv do
-                    let full = Path.GetFullPath(arg)
-                    yield! Directory.GetFiles(
-                        Path.GetDirectoryName(full),
-                        Path.GetFileName(full))
-            }
+        seq {
+            for arg in argv do
+                let full = Path.GetFullPath(arg)
+                yield! Directory.GetFiles(
+                    Path.GetDirectoryName(full),
+                    Path.GetFileName(full))
+        }
 
+    /// Evaluates each of the given models.
     let run paths =
 
+            // get settings
         let settings =
             let writer = TensorBoard.createWriter ()
-            Settings.create true writer   // payoff level doesn't matter
+            { Settings.create true writer   // payoff level doesn't matter
+                with NumEvaluationGames = 2 }
         Settings.write settings
+        if settings.Verbose then
+            printfn $"Server garbage collection: {GCSettings.IsServerGC}"
 
-        printfn $"Server garbage collection: {GCSettings.IsServerGC}"
-
-        let numGames = 20_000
-
+            // evaluate models
         for path in paths do
             let stopwatch = Stopwatch.StartNew()
+
+                // load model
             use model =
                 AdvantageModel.load
                     settings.HiddenSize
                     settings.NumHiddenLayers
                     TorchSharp.torch.CPU   // always run on CPU
                     path
-            let winRate =
-                Tournament.runSeeded
-                    0
-                    numGames
-                    (fun _ -> Killer.player)
-                    (Strategy.createPlayerSeeded model)
-            printfn $"{Path.GetFileName(path)}: {winRate} ({stopwatch.Elapsed} elapsed)"
+
+                // evaluate model
+            let winRate = Trainer.evaluate settings model
+
+                // log results
+            if settings.Verbose then
+                printfn $"{Path.GetFileName(path)}: {winRate} ({stopwatch.Elapsed} elapsed)"
+            let chunks = path.Split("-.")   // e.g "AdvantageModel-Deal-i003-e036.pt"
+            let payoffLevel = chunks[1]
+            let epoch = Int32.Parse(chunks[3])
+            settings.Writer.add_scalar(
+                $"tournament win rate/{payoffLevel}", winRate, epoch)
 
     [<EntryPoint>]
     let main argv =
