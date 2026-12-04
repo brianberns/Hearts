@@ -47,8 +47,8 @@ type Rules =
 
 module Rules =
 
-    /// Our standard rules.
-    let standard =
+    /// Killer Hearts rules.
+    let killer =
         {
             HeartsBreak = QueenOfSpadesBreaksHearts
             MoonShotScoring = AllowSubtraction

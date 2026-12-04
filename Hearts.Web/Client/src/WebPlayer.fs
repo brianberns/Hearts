@@ -44,7 +44,7 @@ module WebPlayer =
     let takeAction game =
 
             // get legal actions in this situation
-        let infoSet = Game.currentInfoSet Rules.standard game
+        let infoSet = Game.currentInfoSet Rules.killer game
         let legalActions = infoSet.LegalActions
 
             // choose play
