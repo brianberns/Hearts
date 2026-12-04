@@ -29,7 +29,7 @@ module Program =
         let settings =
             let writer = TensorBoard.createWriter ()
             { Settings.create true writer   // payoff level doesn't matter
-                with NumEvaluationGames = 2 }
+                with NumEvaluationGames = 20_000 }
         Settings.write settings
         if settings.Verbose then
             printfn $"Server garbage collection: {GCSettings.IsServerGC}"
