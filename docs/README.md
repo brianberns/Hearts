@@ -254,7 +254,7 @@ ID | Source iteration | # samples
 83338 | 2 | 18,551,803
 *Total* | | 113,304,200
 
-* **Iteration 3**:
+* **Iteration 3**: I generated only two new sample stores from the best Iteration 2 checkpoint and trained with an even mix of stores from all three iterations, which is standard for Deep CFR.
 
 ID | Source iteration | # samples
 :--- | -----: | -----:
@@ -265,6 +265,24 @@ ID | Source iteration | # samples
 40659 | 3 | 19,139,881
 55227 | 3 | 19,104,204
 *Total* | | 113,857,710
+
+* **Iteration 4**: In order to improve as much as possible in a single iteration, I generated six new sample stores from the best Iteration 3 checkpoint and dropped Iteration 1 data entirely.
+
+ID | Source iteration | # samples
+:--- | -----: | -----:
+09114 | 2 | 18,646,710
+62925 | 2 | 18,758,566
+40659 | 3 | 19,139,881
+55227 | 3 | 19,104,204
+05159 | 4 | 19,617,316
+17016 | 4 | 19,721,825
+47132 | 4 | 19,781,208
+49068 | 4 | 19,745,488
+62572 | 4 | 19,710,904
+78495 | 4 | 19,608,923
+*Total* | | 193,835,025
+
+
 
 ### Game-level training
 
@@ -293,6 +311,8 @@ ID | Source iteration | # samples
 *Total* | | 112,744,064
 
 * **Iteration 3**:
+ 
+I generated three new sample stores from the best Iteration 2 checkpoint and trained with an even mix of stores from all three iterations, which is standard for Deep CFR. While this did produce an improved model, I doubted that it could match the deal-level model in a reasonable number of iterations, so I decided to stop here.
 
 ID | Source iteration | # samples
 :--- | -----: | -----:
