@@ -28,7 +28,7 @@ module Program =
             // get settings
         let settings =
             let writer = TensorBoard.createWriter ()
-            { Settings.create true writer   // payoff level doesn't matter
+            { Settings.create true writer   // payoff level doesn't matter here
                 with NumEvaluationGames = 20_000 }
         Settings.write settings
         if settings.Verbose then
@@ -47,14 +47,18 @@ module Program =
                     path
 
                 // evaluate model
-            let winRate = Trainer.evaluate settings model
+            let winRate =
+                let settings =
+                    { settings with GameLevelPayoff = model.IsGameLevel }
+                Trainer.evaluate settings model
 
                 // log results
+            let fileName = Path.GetFileName(path)
             if settings.Verbose then
-                printfn $"{Path.GetFileName(path)}: {winRate} ({stopwatch.Elapsed} elapsed)"
-            let chunks = path.Split("-.")   // e.g "AdvantageModel-Deal-i003-e036.pt"
+                printfn $"{fileName}: {winRate} ({stopwatch.Elapsed} elapsed)"
+            let chunks = fileName.Split([| '-'; '.' |])   // e.g "AdvantageModel-Deal-i003-e036.pt"
             let payoffLevel = chunks[1]
-            let epoch = Int32.Parse(chunks[3])
+            let epoch = Int32.Parse(chunks[3][1..])
             settings.Writer.add_scalar(
                 $"tournament win rate/{payoffLevel}", winRate, epoch)
 
