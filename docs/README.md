@@ -146,8 +146,9 @@ An information set is encoded into a vector of Boolean flags, laid out linearly 
 | Cards previously played by each player | 208 | A multi-hot vector in the deck size for each of the four players, starting with the current player. Each vector will have no more than 13 hot values. |
 | Current trick | 156 | A multi-hot vector in the deck size for each card played so far in the current trick. The maximum number of cards already played in an active trick is three, so zero-hot placeholders are used to pad out shorter tricks. |
 | Known voids | 12 | A multi-hot vector in the number of suits times the number of other players |
-| Deal score | 4 | A multi-hot vector in the number of seats. This simply encodes whether each player has taken any points, but not how many points each player has taken. This is crucial for determining which players can shoot the moon. |
-| *Sum* | *540* | |
+| Deal score | 104 | A 26-point "thermometer" for the number of points each player has taken so far in current the deal. This is needed for tracking the current score of the game and for determining which players can shoot the moon. |
+| Game score | 504 | A 126-point "thermometer" for the number of points each player had taken in the game at the start of the deal. Whlie it is technically possible for a player's game score to exceed 126 when multiple ties occur at the end of the game, this is exceedingly rare. |
+| *Sum* | *1144* | |
 
 Note that some information is lost in this encoding, such as the order of cards played in previous tricks. In game theory terms, this means that we now have "imperfect recall" of past actions. Technically, Deep CFR is not guaranteed to converge for such a representation, but this small degree of abstraction does not present a hindrance to success in practice.
 
