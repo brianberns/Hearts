@@ -166,7 +166,7 @@ The architecture of the neural network is relatively straightforward, consisting
 
 (Original diagram created by Gemini, with my edits.)
 
-In practice, I found that a hidden size of 1080 (twice the input size) with four hidden layers worked well. I was surprised that a model this small could master Hearts, but adding more layers or features proved fruitless.
+In practice, I found that a hidden size of 1080 with four hidden layers worked well. I was surprised that a model this small could master Hearts, but adding more layers or features proved fruitless.
 
 # Implementation
 
@@ -227,9 +227,13 @@ This graph was generated retrospectively by choosing the best player from Iterat
 
 One of the few constants I encountered in training a Hearts model is that more sample data produces better results. For each iteration, I aimed to traverse at least 100,000 deals, producing about 1,000 samples per deal, for a total of more than 100,000,000 samples per iteration. This is a large amount of data, amounting to 100+ GB of packed binary files over all the iterations. The entire process took several days, running mostly on my desktop computer (Intel i9-12900 CPU with a NVIDIA GeForce RTX 3070 GPU), with minor assistance from an old laptop.
 
+The details below are from my second major training run in late 2026.
+
 ### Deal-level training
 
-* **Iteration 1**: I generated six deal-level sample stores of about 19 million samples each. Using these, I ran a training iteration for eight epochs, reaching a win rate of 6.9% against a strong heuristic player based on *Killer Hearts*. In retrospect, I should probably have allowed training to continue for more epochs, but this was still a good start.
+#### Iteration 1
+
+I generated six deal-level sample stores of about 19 million samples each. Using these, I ran a training iteration for eight epochs, reaching a win rate of 6.9% against a strong heuristic player based on *Killer Hearts*. In retrospect, I should probably have allowed training to continue for more epochs, but this was still a good start.
 
 ID | Source iteration | # samples
 :--- | -----: | -----:
@@ -241,7 +245,13 @@ ID | Source iteration | # samples
 52879 | 1 | 18,998,725
 *Total* | | 114,328,988
 
-* **Iteration 2**: I generated three new sample stores from the best Iteration 1 checkpoint and used them along with three of the Iteration 1 samples stores. Training ran for 46 epochs, maxing out at a 15.5% win rate.
+The epoch 7 checkpoint was chosen as the best with a win rate of 6.89% vs. Killer Hearts as measured by 20,000-game tournaments.
+
+------------
+
+#### Iteration 2
+
+I generated three new sample stores from the best Iteration 1 checkpoint and used them along with three of the Iteration 1 samples stores. Training ran for 46 epochs, maxing out at a 15.5% win rate.
 
 ID | Source iteration | # samples
 :--- | -----: | -----:
@@ -253,7 +263,13 @@ ID | Source iteration | # samples
 83338 | 2 | 18,551,803
 *Total* | | 113,304,200
 
-* **Iteration 3**: I generated only two new sample stores from the best Iteration 2 checkpoint and trained with an even mix of stores from all three iterations, which is standard for Deep CFR.
+The epoch 44 checkpoint was chosen as the best with a win rate of 15.45%.
+
+------------
+
+#### Iteration 3
+
+I generated only two new sample stores from the best Iteration 2 checkpoint and trained with an even mix of stores from all three iterations, which is standard for Deep CFR.
 
 ID | Source iteration | # samples
 :--- | -----: | -----:
@@ -265,7 +281,13 @@ ID | Source iteration | # samples
 55227 | 3 | 19,104,204
 *Total* | | 113,857,710
 
-* **Iteration 4**: In order to improve as much as possible in a single iteration, I generated six new sample stores from the best Iteration 3 checkpoint and dropped Iteration 1 data entirely.
+The epoch 36 checkpoint was chosen as the best with a win rate of 17.85%.
+
+------------
+
+#### Iteration 4
+
+In order to improve as much as possible in a single iteration, I generated six new sample stores from the best Iteration 3 checkpoint and dropped Iteration 1 data entirely.
 
 ID | Source iteration | # samples
 :--- | -----: | -----:
@@ -281,11 +303,13 @@ ID | Source iteration | # samples
 78495 | 4 | 19,608,923
 *Total* | | 193,835,025
 
-
+The epoch 19 checkpoint was chosen as the best with a win rate of 20.91%.
 
 ### Game-level training
 
-* **Iteration 1**: I generated six game-level sample stores of about 19 million samples each. Using these, I ran a training iteration for 37 epochs, the best of which achieved a win rate of 6.4% against the heuristic player.
+#### Iteration 1
+
+I generated six game-level sample stores of about 19 million samples each. Using these, I ran a training iteration for 37 epochs, the best of which achieved a win rate of 6.4% against the heuristic player.
 
 ID | Source iteration | # samples
 :--- | -----: | -----:
@@ -297,7 +321,11 @@ ID | Source iteration | # samples
 78248 | 1 | 18,954,552
 *Total* | | 113,952,040
 
-* **Iteration 2**: I generated three new sample stores from the best Iteration 1 checkpoint and used them along with three of the Iteration 1 samples stores. Training ran for 41 epochs, maxing out at a 11.0% win rate. Although this was well below the deal-level win rate, I still considered it a good outcome, due to the much higher noisiness of game-level regrets.
+------------
+
+#### Iteration 2
+
+I generated three new sample stores from the best Iteration 1 checkpoint and used them along with three of the Iteration 1 samples stores. Training ran for 41 epochs, maxing out at a 11.0% win rate. Although this was well below the deal-level win rate, I still considered it a good outcome, due to the much higher noisiness of game-level regrets.
 
 ID | Source iteration | # samples
 :--- | -----: | -----:
@@ -309,7 +337,9 @@ ID | Source iteration | # samples
 30190 | 2 | 18,656,495
 *Total* | | 112,744,064
 
-* **Iteration 3**:
+------------
+
+#### Iteration 3
  
 I generated three new sample stores from the best Iteration 2 checkpoint and trained with an even mix of stores from all three iterations, which is standard for Deep CFR. While this did produce an improved model, I doubted that it could match the deal-level model in a reasonable number of iterations, so I decided to stop here.
 
