@@ -60,7 +60,7 @@ Until recently, there were few strong Hearts-playing programs, and the ones that
 
 There are several aspects of Hearts that make it particularly difficult to master for both computers and humans. For example, a good Hearts player cannot focus on just minimizing points taken. They must also be able to "shoot the moon" when possible, and try to prevent other players from shooting the moon. Balancing these goals requires a great deal of acumen.
 
-Moreover, because a game of Hearts ends only when one of the players reaches 100 points, it can sometimes benefit players to cooperate near the end of a game in order to avoid going over the limit. For example, if South is the current low-scorer, and North is near 100 points, East might try to make South take the Queen of Spades instead of giving it to North, which would end the game. Balancing the short-term goal of doing well in the current deal with long-term goal of winning the overall game is also very challenging.
+Moreover, because a game of Hearts ends only when one of the players reaches 100 points, it can sometimes benefit players to cooperate near the end of a game in order to avoid going over the limit. For example, if South is the current low-scorer, and North is near 100 points, East might try to make South take the Queen of Spades instead of giving it to North, which would end the game. Balancing the short-term goal of doing well in the current deal with the long-term goal of winning the overall game is also very challenging.
 
 Although Hearts is neither a two-player nor a zero-sum game, this project serves as a demonstration that it is nonetheless still a good candidate for Deep CFR, with some adaptations.
 
@@ -364,7 +364,7 @@ ID | Source iteration | # samples
 
 [^3]: My first major training run produced a player that won about 58.0% of games vs. 43.7% for *Killer Hearts* in a set of 10,000 two-against-two games. Since *Killer Hearts* plays at the level of an expert human, this result was the original basis of my claim that the Deep CFR player is superhuman.
 
-[^4]: Non-determinism is important for games of deception, like RPS and Poker, but perhaps not crucial for Hearts. One might instead always choose the highest (or lowest) card from the group of logically equivalent cards with the highest value, although investigation has not yet born out this idea.
+[^4]: Non-determinism is important for games of deception, like RPS and Poker, but perhaps not crucial for Hearts. One might instead always choose the highest (or lowest) card from the group of logically equivalent cards with the highest value, although investigation has not yet borne out this idea.
 
 [^5]: I really dislike Python, but PyTorch is king.
 
