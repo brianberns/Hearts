@@ -5,7 +5,7 @@
   ♠️♥️♦️♣️ <a href="https://www.bernsrite.com/Hearts">Play Hearts against a superhuman AI</a> ♣️♦️♥️♠️
 </div>
 
-*Last update: December 2006*
+*Last update: December 2026*
 
 # Overview
 
@@ -60,7 +60,7 @@ Until recently, there were few strong Hearts-playing programs, and the ones that
 
 There are several aspects of Hearts that make it particularly difficult to master for both computers and humans. For example, a good Hearts player cannot focus on just minimizing points taken. They must also be able to "shoot the moon" when possible, and try to prevent other players from shooting the moon. Balancing these goals requires a great deal of acumen.
 
-Moreoever, because a game of Hearts ends only when one of the players reaches 100 points, it can sometimes benefit players to cooperate near the end of a game in order to avoid going over the limit. For example, if South is the current low-scorer, and North is near 100 points, East might try to make South take the Queen of Spades instead of giving it to North, which would end the game. Balancing the short-term goal of doing well in the current deal with long-term goal of winning the overall game is also very challenging.
+Moreover, because a game of Hearts ends only when one of the players reaches 100 points, it can sometimes benefit players to cooperate near the end of a game in order to avoid going over the limit. For example, if South is the current low-scorer, and North is near 100 points, East might try to make South take the Queen of Spades instead of giving it to North, which would end the game. Balancing the short-term goal of doing well in the current deal with long-term goal of winning the overall game is also very challenging.
 
 Although Hearts is neither a two-player nor a zero-sum game, this project serves as a demonstration that it is nonetheless still a good candidate for Deep CFR, with some adaptations.
 
@@ -96,7 +96,7 @@ Note that the sign of the payoff is reversed so that taking more points results 
 
 ### Game-level payoff
 
-An ideal Hearts payoff function must also take the score of the game into account in order to make the best strategic decisions for winning the game. However, modeling such game-level play requires a payoff function that is not explicitly defined by the rules of Hearts. For example, is it better to play conservatively and finish in second place rather than take a risk and possibly finish last? The rule we adopt is to reward one point to the winning player and no points to the other players. This all-or-nothing reward structure encourages the most aggressive play.
+An ideal Hearts payoff function must also take the score of the game into account in order to make the best strategic decisions for winning the game. However, modeling such game-level play depends on an objective that is not explicitly defined by the rules of Hearts. For example, is it better to play conservatively and finish in second place rather than take a risk and possibly finish last? The rule we adopt is to reward one point to the winning player and no points to the other players. This all-or-nothing reward structure encourages the most aggressive play.
 
 *[Insert description here.]*
 
@@ -104,7 +104,7 @@ An ideal Hearts payoff function must also take the score of the game into accoun
 
 ## Card exchange
 
-At beginning of every non-Hold deal, each player must pass three cards to another player. I chose to model this exchange as twelve separate actions (four players × three cards each), each of which represents passing a single card. This made it easier to unify card passing and card playing in a single neural network, since the output of the network is always a single card. The actual order of these card passes is not specified by the rules of Hearts and does not matter as long as players are not privy to any incoming passed cards until they have finished choosing all three outgoing cards.
+At the beginning of every non-Hold deal, each player must pass three cards to another player. I chose to model this exchange as twelve separate actions (four players × three cards each), each of which represents passing a single card. This made it easier to unify card passing and card playing in a single neural network, since the output of the network is always a single card. The actual order of these card passes is not specified by the rules of Hearts and does not matter as long as players are not privy to any incoming passed cards until they have finished choosing all three outgoing cards.
 
 ## Information set
 
@@ -146,8 +146,8 @@ An information set is encoded into a vector of Boolean flags, laid out linearly 
 | Cards previously played by each player | 208 | A multi-hot vector in the deck size for each of the four players, starting with the current player. Each vector will have no more than 13 hot values. |
 | Current trick | 156 | A multi-hot vector in the deck size for each card played so far in the current trick. The maximum number of cards already played in an active trick is three, so zero-hot placeholders are used to pad out shorter tricks. |
 | Known voids | 12 | A multi-hot vector in the number of suits times the number of other players |
-| Deal score | 104 | A 26-point "thermometer" for the number of points each player has taken so far in current the deal. This is needed for tracking the current score of the game and for determining which players can shoot the moon. |
-| Game score | 504 | A 126-point "thermometer" for the number of points each player had taken in the game at the start of the deal. Whlie it is technically possible for a player's game score to exceed 126 when multiple ties occur at the end of the game, this is exceedingly rare. |
+| Deal score | 104 | A 26-point "thermometer" for the number of points each player has taken so far in the current deal. This is needed for tracking the current score of the game and for determining which players can shoot the moon. |
+| Game score | 504 | A 126-point "thermometer" for the number of points each player had taken in the game at the start of the deal. While it is technically possible for a player's game score to exceed 126 when multiple ties occur at the end of the game, this is exceedingly rare. |
 | *Sum* | *1144* | |
 
 Note that some information is lost in this encoding, such as the order of cards played in previous tricks. In game theory terms, this means that we now have "imperfect recall" of past actions. Technically, Deep CFR is not guaranteed to converge for such a representation, but this small degree of abstraction does not present a hindrance to success in practice.
@@ -156,7 +156,7 @@ Note that some information is lost in this encoding, such as the order of cards 
 
 Outputs are encoded as a vector of 52 floating point numbers, representing the value (aka regret, utility, advantage) of passing/playing each card in the deck.
 
-To convert this output to a strategy, illegal actions are ignored, and the remaining values are normalized to sum to 1.0 ("regret matching"). An action can then be chosen by sampling this probability vector non-deterministically.[^4]
+To convert this output to a strategy, illegal actions are ignored, negative values are clamped to zero, and the remaining values are normalized to sum to 1.0 ("regret matching"). An action can then be chosen by sampling this probability vector non-deterministically.[^4]
 
 ### Structure
 
@@ -184,7 +184,7 @@ The major F# projects in this solution are organized as follows:
 
 * `PlayingCards.fsproj`: A library that provides general support for playing cards, but is not specific to Hearts. This is intended to be reusable for other card games.
 
-* `Hearts.fsproj`: A library that implements the basic rules of Hearts. It provides a `ClosedDeal` type that represents the public, shared information in a deal, and an omniscient `OpenDeal` type that adds in all private information, such as each player's hand.[^6] It also provides an `InformationSet` type that gathers all information known to a player about a deal and a `Tournament` module for running a 2v2 tournament between two players (with duplicate deals for fairness).
+* `Hearts.fsproj`: A library that implements the basic rules of Hearts. It provides a `ClosedDeal` type that represents the public, shared information in a deal, and an omniscient `OpenDeal` type that adds in all private information, such as each player's hand.[^6] It also provides an `InformationSet` type that gathers all information known to a player about a deal and a `Tournament` module for running a one-against-three tournament between two players (with duplicate deals for fairness).
 
 ### Deep learning
 
@@ -225,7 +225,7 @@ This graph was generated retrospectively by choosing the best player from Iterat
 
 ## Training details
 
-One of the few constants I encountered in training a Hearts model is that more sample data produces better results. For each iteration, I aimed to traverse at least 100,000 deals, producing about 1,000 samples per deal, for a total of more than 100,000,000 samples per iteration. This is a large amount of data, amounting to 100+ GB of packed binary files over all the iterations. The entire process took several days, running mostly on my desktop computer (Intel i9-12900 CPU with a NVIDIA GeForce RTX 3070 GPU), with minor assistance from an old laptop.
+One of the few constants I encountered in training a Hearts model is that more sample data produces better results. During my first major training run, I aimed to traverse at least 100,000 deals for each iteration, producing about 1,000 samples per deal, for a total of more than 100,000,000 samples per iteration. This was a large amount of data, amounting to 100+ GB of packed binary files over all the iterations. The entire process took several days, running mostly on my desktop computer (Intel i9-12900 CPU with a NVIDIA GeForce RTX 3070 GPU), with minor assistance from an old laptop.
 
 The details below are from my second major training run in late 2026.
 
@@ -287,7 +287,7 @@ The epoch 36 checkpoint was chosen as the best with a win rate of 17.85%.
 
 #### Iteration 4
 
-In order to improve as much as possible in a single iteration, I generated six new sample stores from the best Iteration 3 checkpoint and dropped Iteration 1 data entirely.
+In order to improve as much as possible in a single iteration, I generated six new sample stores from the best Iteration 3 checkpoint and dropped Iteration 1 data entirely. As mentioned above, emphasizing recent iterations seems to work well for Hearts.
 
 ID | Source iteration | # samples
 :--- | -----: | -----:
@@ -340,7 +340,7 @@ ID | Source iteration | # samples
 ------------
 
 #### Iteration 3
- 
+
 I generated three new sample stores from the best Iteration 2 checkpoint and trained with an even mix of stores from all three iterations, which is standard for Deep CFR. While this did produce an improved model, I doubted that it could match the deal-level model in a reasonable number of iterations, so I decided to stop here.
 
 ID | Source iteration | # samples
@@ -362,9 +362,9 @@ ID | Source iteration | # samples
 
 [^2]: In the terminology of Deep CFR, the "advantage model" and the "strategy model" are the same thing for this Hearts project.
 
-[^3]: As of this writing, the Deep CFR technique produces a player that wins about 58.0% of games vs. 43.7% for *Killer Hearts* in a set of 10,000 two-against-two games. Since *Killer Hearts* plays at the level of an expert human, this result is the basis of my claim that the Deep CFR player is superhuman. (Plus, anecdotally, I've not been able to win a single game against it myself.)
+[^3]: My first major training run produced a player that won about 58.0% of games vs. 43.7% for *Killer Hearts* in a set of 10,000 two-against-two games. Since *Killer Hearts* plays at the level of an expert human, this result was the original basis of my claim that the Deep CFR player is superhuman.
 
-[^4]: Non-determinism is important for games of deception, like RPS and Poker, but probably not crucial for Hearts. One might instead always choose the card with the highest value, although I have not investigated this possibility much. Note that, in Hearts, a group of cards might be logically equivalent in a given information set, so perhaps their total value should be used as the decision basis, rather than their individual values.
+[^4]: Non-determinism is important for games of deception, like RPS and Poker, but perhaps not crucial for Hearts. One might instead always choose the highest (or lowest) card from the group of logically equivalent cards with the highest value, although investigation has not yet born out this idea.
 
 [^5]: I really dislike Python, but PyTorch is king.
 
