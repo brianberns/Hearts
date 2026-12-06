@@ -325,52 +325,7 @@ ID | Source iteration | # samples
 
 ### Iteration 1
 
-I generated six game-level sample stores of about 19 million samples each. Using these, I ran a training iteration for 37 epochs, the best of which achieved a win rate of 6.4% against the heuristic player.
-
-ID | Source iteration | # samples
-:--- | -----: | -----:
-05100 | 1 | 19,120,386
-19371 | 1 | 18,940,940
-33916 | 1 | 18,974,056
-53870 | 1 | 18,876,628
-68283 | 1 | 19,085,478
-78248 | 1 | 18,954,552
-*Total* | | 113,952,040
-
-------------
-
-### Iteration 2
-
-I generated three new sample stores from the best Iteration 1 checkpoint and used them along with three of the Iteration 1 samples stores. Training ran for 41 epochs, maxing out at a 11.0% win rate. Although this was well below the deal-level win rate, I still considered it a good outcome, due to the much higher noisiness of game-level regrets.
-
-ID | Source iteration | # samples
-:--- | -----: | -----:
-19371 | 1 | 18,940,940
-68283 | 1 | 19,085,478
-78248 | 1 | 18,954,552
-00191 | 2 | 18,576,774
-15094 | 2 | 18,529,825
-30190 | 2 | 18,656,495
-*Total* | | 112,744,064
-
-------------
-
-### Iteration 3
-
-I generated three new sample stores from the best Iteration 2 checkpoint and trained with an even mix of stores from all three iterations, which is standard for Deep CFR. While this did produce an improved model, I doubted that it could match the deal-level model in a reasonable number of iterations, so I decided to stop here.
-
-ID | Source iteration | # samples
-:--- | -----: | -----:
-19371 | 1 | 18,940,940
-68283 | 1 | 19,085,478
-78248 | 1 | 18,954,552
-00191 | 2 | 18,576,774
-15094 | 2 | 18,529,825
-30190 | 2 | 18,656,495
-05569 | 3 | 19,076,623
-17044 | 3 | 18,901,633
-28366 | 3 | 18,975,503
-*Total* | | 169,697,823
+[TBD]
 
 # Footnotes
 
