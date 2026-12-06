@@ -217,21 +217,15 @@ The basic process is to alternate running `Hearts.Generate` and `Hearts.Train` f
 
 * `Hearts.Web.Client.fsproj`: An F# Fable user interface for playing Hearts in a web browser.[^7]
 
-# Results
-
-![Results](Results.png)
-
-This graph was generated retrospectively by choosing the best player from Iteration 5 (`AdvantageModel-i005-e027.pt`) and running each of the checkpoint models against it.
-
-## Training details
+# Training details
 
 One of the few constants I encountered in training a Hearts model is that more sample data produces better results. During my first major training run, I aimed to traverse at least 100,000 deals for each iteration, producing about 1,000 samples per deal, for a total of more than 100,000,000 samples per iteration. This was a large amount of data, amounting to 100+ GB of packed binary files over all the iterations. The entire process took several days, running mostly on my desktop computer (Intel i9-12900 CPU with a NVIDIA GeForce RTX 3070 GPU), with minor assistance from an old laptop.
 
 The details below are from my second major training run in late 2026.
 
-### Deal-level training
+## Deal-level training
 
-#### Iteration 1
+### Iteration 1
 
 I generated six deal-level sample stores of about 19 million samples each. Using these, I ran a training iteration for eight epochs, reaching a win rate of 6.9% against a strong heuristic player based on *Killer Hearts*. In retrospect, I should probably have allowed training to continue for more epochs, but this was still a good start.
 
@@ -249,7 +243,7 @@ The epoch 7 checkpoint was chosen as the best with a win rate of 6.89% vs. Kille
 
 ------------
 
-#### Iteration 2
+### Iteration 2
 
 I generated three new sample stores from the best Iteration 1 checkpoint and used them along with three of the Iteration 1 samples stores. Training ran for 46 epochs, maxing out at a 15.5% win rate.
 
@@ -267,7 +261,7 @@ The epoch 44 checkpoint was chosen as the best with a win rate of 15.45%.
 
 ------------
 
-#### Iteration 3
+### Iteration 3
 
 I generated only two new sample stores from the best Iteration 2 checkpoint and trained with an even mix of stores from all three iterations, which is standard for Deep CFR.
 
@@ -285,7 +279,7 @@ The epoch 36 checkpoint was chosen as the best with a win rate of 17.85%.
 
 ------------
 
-#### Iteration 4
+### Iteration 4
 
 In order to improve as much as possible in a single iteration, I generated six new sample stores from the best Iteration 3 checkpoint and dropped Iteration 1 data entirely. As mentioned above, emphasizing recent iterations seems to work well for Hearts.
 
@@ -305,9 +299,31 @@ ID | Source iteration | # samples
 
 The epoch 19 checkpoint was chosen as the best with a win rate of 20.91%.
 
-### Game-level training
+------------
 
-#### Iteration 1
+### Iteration 5
+
+I generated eight new sample stores from the best Iteration 4 checkpoint and dropped all samples from Iterations 2 and 3. Emphasizing recent iterations again worked well, as did increasing the total number of samples.
+
+ID | Source iteration | # samples
+:--- | -----: | -----:
+05159 | 4 | 19,617,316
+17016 | 4 | 19,721,825
+47132 | 4 | 19,781,208
+49068 | 4 | 19,745,488
+12368 | 5 | 20,964,930
+28876 | 5 | 20,673,410
+31704 | 5 | 20,860,007
+44773 | 5 | 20,771,896
+61123 | 5 | 20,698,962
+66002 | 5 | 20,749,275
+66112 | 5 | 20,708,874
+81928 | 5 | 20,863,836
+*Total* | | 245,157,027
+
+## Game-level training
+
+### Iteration 1
 
 I generated six game-level sample stores of about 19 million samples each. Using these, I ran a training iteration for 37 epochs, the best of which achieved a win rate of 6.4% against the heuristic player.
 
@@ -323,7 +339,7 @@ ID | Source iteration | # samples
 
 ------------
 
-#### Iteration 2
+### Iteration 2
 
 I generated three new sample stores from the best Iteration 1 checkpoint and used them along with three of the Iteration 1 samples stores. Training ran for 41 epochs, maxing out at a 11.0% win rate. Although this was well below the deal-level win rate, I still considered it a good outcome, due to the much higher noisiness of game-level regrets.
 
@@ -339,7 +355,7 @@ ID | Source iteration | # samples
 
 ------------
 
-#### Iteration 3
+### Iteration 3
 
 I generated three new sample stores from the best Iteration 2 checkpoint and trained with an even mix of stores from all three iterations, which is standard for Deep CFR. While this did produce an improved model, I doubted that it could match the deal-level model in a reasonable number of iterations, so I decided to stop here.
 
