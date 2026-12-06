@@ -91,6 +91,14 @@ recorded before 2026-11-23 (commit 10f0996) used the Q♠-breaks-hearts rule eve
   gets its own team of OpenMP threads, one per core: a tournament ran about 760 threads and inferred
   5× slower (2,400 against 12,800 one-row inferences a second from 48 threads, 2026-12-01).
   `torch.set_num_threads(1)` doesn't help: it sets only the calling thread's count.
+- **Don't minimize a long run's window.** Windows 11 confines a process whose window is minimized to the
+  efficiency cores of Brian's hybrid CPU (an i9-12900: logical processors 0–15 are performance cores,
+  16–23 efficiency cores), as "EcoQoS". Hearts.Train's batches took 4.4–4.6 s minimized and 2.7–2.8 s
+  from the next batch after the window was restored (2026-12-06); another window in front, or another tab
+  of the same Terminal window, doesn't slow it. This was the switching between two batch speeds once put
+  down to the file cache (`packcheck`, below), and likely slows Generate and PlayModel too. A process can
+  opt out with `SetProcessInformation` (`ProcessPowerThrottling`, control mask 1, state mask 0), or an
+  administrator with `powercfg /powerthrottling disable /path <exe>`.
 
 ## Heuristic players (`Hearts.Heuristic`)
 
@@ -127,6 +135,16 @@ Players and tournaments:
   Hearts V8. The target for game-aware models is the production model's 0.2708 (40,000 games, seed
   20261125, built from bb2d763, the last commit whose encoding loads it). On 2026-11-23, before the
   arena's hearts-break rule and Killer's readier trailing Shoot, it had measured 0.3020 (10,000 games).
+- `duel <challenger> <champion> <seed> <games>` plays one model against three of another, like
+  `benchmark`. Either may be the production model, whose 540-flag encoding (before ad5bebe) `Legacy.fs`
+  derives from the current one: its first 536 flags, then the first flag of each seat's deal-score
+  thermometer (whether the seat has taken points). It checks out against the arena bot: HeartsArenaBot's
+  `tools/Reference` writes production's references through `Legacy`, and the bot's reference test agrees
+  on all 6,100 decisions (inputs identical, advantages within 0.00004 with f32 weights). Near
+  production's level, Killer stops ranking models: i005-e013 of the second run beat Killer 0.2752 (20,000
+  games) against production's 0.2708, but lost to production head to head, 0.2139 ± 0.0057 (20,000
+  games, seed 20261206, 15 min with training running); duel.py agreed, 0.2143 ± 0.0061 (17,600 games,
+  42 min). Choose checkpoints by duels against production, not by the benchmark.
 - `tune <seed> <games> [variation ...]` compares variations of Killer Hearts V8 (`Tune.variations`)
   against three V8. Confirm a winner on a fresh seed before adopting it.
 
@@ -169,10 +187,11 @@ W, each seat's chance of winning the game from the start of a deal (the game-lev
 Training:
 
 - `packcheck <store folder> <samples>` checks `AdvantageSampleStore.readPacked` and `Encoding.unpackMany`
-  against `readSample`. The trainer reads samples at random from stores larger than RAM (23.6 GB for an
-  iteration's six stores), and each read that misses the file cache costs a 4 KB read from the drive, so
-  batch time depends on how much of the stores the cache holds: on 2026-11-30 it switched for hours at a
-  time between 2.55 s and 3.65 s, the slow stretches fitting a cache about 5 GB smaller. (A synchronous
+  against `readSample`. The trainer reads samples at random from stores larger than the file cache holds
+  (51 GB for iteration 5's twelve stores, against 32 GB of RAM); each read that misses the cache costs a
+  4 KB read from the drive (about two reads in three in iteration 5). Batch time switching for hours between
+  two speeds (2.55 s and 3.65 s on 2026-11-30), once put down to the cache, was most likely a minimized
+  window (above). (A synchronous
   handle shared by all threads once capped reads at about 63,000 a second; Store.fs now keeps a handle per
   reading thread.)
 - `fitcheck <store folder> <samples> <model> ...` measures how well a model fits its own training samples, by
@@ -238,8 +257,12 @@ are public. The bots live in a separate repository, `HeartsArenaBot`, next to th
   at `~/hearts-arena/hearts-arena-kit` in WSL);
 - `scripts/duel.py`, which plays two modules against each other on that runner with duplicate deals
   (the challenger in each seat against three champions, like `Tournament.runSeeded`) and answers the
-  challenger's win rate. Each module carries its own encoding, so this is how to compare models whose
-  encodings differ, such as a game-aware model against production. About 400 model games a minute.
+  challenger's win rate. Each module carries its own encoding, so it compares models whose encodings
+  differ, such as a current model against production, but at about 400 model games a minute;
+  Experiments' `duel` does the same in the F# engine about three times as fast. The bot plays the
+  production model's 540-flag encoding or the current 1,144 flags, chosen by the checkpoint's input size,
+  and only deal-level models (it encodes no game score). The runner once aborted (signal 6, no message)
+  after 17,600 games; replayed alone, the same game finished normally.
 
 Never print or commit the arena key (`HEARTS_ARENA_KEY`), or model weights (`weights/` is ignored).
 Since 2026-11-24 the arena runs the production model (`AdvantageModel-i005-e027.pt`) as Deep-CFR; the
