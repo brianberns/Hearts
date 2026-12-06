@@ -6,6 +6,7 @@ open Fable.Core
 
 open PlayingCards
 open Hearts
+open Hearts.Web
 open Hearts.Web.Client   // ugly - force AutoOpen
 
 module Deal =
@@ -236,7 +237,7 @@ module Deal =
 
                 // deal is over
             let game = Game.create persState.Deal persState.GameScore
-            match Game.tryUpdateScore Rules.killer.MoonShotScoring game with
+            match Game.tryUpdateScore Rules.web.MoonShotScoring game with
                 | Some game ->
 
                         // display deal results
@@ -256,7 +257,7 @@ module Deal =
 
                         // is the game over?
                     let winners =
-                        GameScore.findGameWinners Rules.killer.TieGame game.Score
+                        GameScore.findGameWinners Rules.web.TieGame game.Score
                     let persState =
                         { persState with
                             GameScore = game.Score

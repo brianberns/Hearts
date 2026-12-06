@@ -6,6 +6,7 @@ open Fable.Core
 
 open PlayingCards
 open Hearts
+open Hearts.Web
 
 /// Widget that prompts the user to choose a legal play.
 module PlayChooser =
@@ -33,7 +34,7 @@ module Playout =
 
     /// Logs hint information.
     let private logHint game =
-        let infoSet = Game.currentInfoSet Rules.killer game
+        let infoSet = Game.currentInfoSet Rules.web game
         let legalActions = infoSet.LegalActions
         match game.Deal |> OpenDeal.tryFindInevitable with
 
@@ -83,7 +84,7 @@ module Playout =
 
                 // play the card
             let deal =
-                OpenDeal.addPlay Rules.killer card context.Game.Deal
+                OpenDeal.addPlay Rules.web card context.Game.Deal
             do! context.AnimCardPlay cardView
                 |> Animation.run
             DealView.displayStatus deal
@@ -111,7 +112,7 @@ module Playout =
     let private playUser (handView : HandView) context =
 
             // determine all legal plays
-        let infoSet = Game.currentInfoSet Rules.killer context.Game
+        let infoSet = Game.currentInfoSet Rules.web context.Game
         let legalPlays = set infoSet.LegalActions
         assert(not legalPlays.IsEmpty)
 

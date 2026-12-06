@@ -1,9 +1,10 @@
 ﻿namespace Hearts.Web.Client
 
+open Hearts.Web
+
 module Remoting =
 
     open Fable.Remoting.Client
-    open Hearts.Web
 
     /// Prefix routes with /Hearts.
     let routeBuilder typeName methodName = 
@@ -44,7 +45,7 @@ module WebPlayer =
     let takeAction game =
 
             // get legal actions in this situation
-        let infoSet = Game.currentInfoSet Rules.killer game
+        let infoSet = Game.currentInfoSet Rules.web game
         let legalActions = infoSet.LegalActions
 
             // choose play

@@ -5,6 +5,7 @@ open Fable.Core
 
 open PlayingCards
 open Hearts
+open Hearts.Web
 
 module Seat =
 
@@ -63,7 +64,7 @@ module Exchange =
     /// Logs hint information.
     let private logHint game =
         async {
-            let infoSet = Game.currentInfoSet Rules.killer game
+            let infoSet = Game.currentInfoSet Rules.web game
             let! strategy = Remoting.getStrategy infoSet
             let pairs =
                 Array.zip (Seq.toArray infoSet.Hand) strategy
