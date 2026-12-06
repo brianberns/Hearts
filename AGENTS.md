@@ -135,6 +135,16 @@ Players and tournaments:
   Hearts V8. The target for game-aware models is the production model's 0.2708 (40,000 games, seed
   20261125, built from bb2d763, the last commit whose encoding loads it). On 2026-11-23, before the
   arena's hearts-break rule and Killer's readier trailing Shoot, it had measured 0.3020 (10,000 games).
+- `duel <challenger> <champion> <seed> <games>` plays one model against three of another, like
+  `benchmark`. Either may be the production model, whose 540-flag encoding (before ad5bebe) `Legacy.fs`
+  derives from the current one: its first 536 flags, then the first flag of each seat's deal-score
+  thermometer (whether the seat has taken points). It checks out against the arena bot: HeartsArenaBot's
+  `tools/Reference` writes production's references through `Legacy`, and the bot's reference test agrees
+  on all 6,100 decisions (inputs identical, advantages within 0.00004 with f32 weights). Near
+  production's level, Killer stops ranking models: i005-e013 of the second run beat Killer 0.2752 (20,000
+  games) against production's 0.2708, but lost to production head to head, 0.2139 ± 0.0057 (20,000
+  games, seed 20261206, 15 min with training running); duel.py agreed, 0.2143 ± 0.0061 (17,600 games,
+  42 min). Choose checkpoints by duels against production, not by the benchmark.
 - `tune <seed> <games> [variation ...]` compares variations of Killer Hearts V8 (`Tune.variations`)
   against three V8. Confirm a winner on a fresh seed before adopting it.
 
@@ -247,8 +257,12 @@ are public. The bots live in a separate repository, `HeartsArenaBot`, next to th
   at `~/hearts-arena/hearts-arena-kit` in WSL);
 - `scripts/duel.py`, which plays two modules against each other on that runner with duplicate deals
   (the challenger in each seat against three champions, like `Tournament.runSeeded`) and answers the
-  challenger's win rate. Each module carries its own encoding, so this is how to compare models whose
-  encodings differ, such as a game-aware model against production. About 400 model games a minute.
+  challenger's win rate. Each module carries its own encoding, so it compares models whose encodings
+  differ, such as a current model against production, but at about 400 model games a minute;
+  Experiments' `duel` does the same in the F# engine about three times as fast. The bot plays the
+  production model's 540-flag encoding or the current 1,144 flags, chosen by the checkpoint's input size,
+  and only deal-level models (it encodes no game score). The runner once aborted (signal 6, no message)
+  after 17,600 games; replayed alone, the same game finished normally.
 
 Never print or commit the arena key (`HEARTS_ARENA_KEY`), or model weights (`weights/` is ignored).
 Since 2026-11-24 the arena runs the production model (`AdvantageModel-i005-e027.pt`) as Deep-CFR; the

@@ -8,6 +8,8 @@
 ///        nogamelevel, float, unpack)
 ///    benchmark <model> <seed> <games>
 ///        the benchmark for model training: the model vs three Killer Hearts V8
+///    duel <challenger> <champion> <seed> <games>
+///        one model vs three of another, either of which may be the production model (540-flag encoding)
 ///    tune <seed> <games> [variation ...]
 ///        variations of Killer Hearts V8 (see Tune.variations), each vs three V8
 ///    wdata <model> <seed> <games> <output.csv>
@@ -42,10 +44,12 @@ open System.Text
 [<EntryPoint>]
 let main argv =
     Console.OutputEncoding <- Encoding.UTF8
+    Environment.SetEnvironmentVariable("OMP_NUM_THREADS", "1")   // before anything touches TorchSharp (see AGENTS.md)
     match argv with
         | [| "bench"; model; games |] -> Bench.run model (int games) None; 0
         | [| "bench"; model; games; threads |] -> Bench.run model (int games) (Some (int threads)); 0
         | [| "benchmark"; model; seed; games |] -> Benchmark.run model (int seed) (int games); 0
+        | [| "duel"; challenger; champion; seed; games |] -> Duel.run challenger champion (int seed) (int games); 0
         | args when args.Length >= 3 && args[0] = "tune" -> Tune.run (int args[1]) (int args[2]) (List.ofArray args[3..]); 0
         | [| "wdata"; model; seed; games; output |] -> WData.run model (int seed) (int games) output; 0
         | [| "wexact"; data; model |] -> WExact.run data model None; 0
@@ -60,5 +64,5 @@ let main argv =
         | [| "genidle"; model; batches |] -> GenIdle.run model (int batches) "current" "pipelined"; 0
         | [| "genidle"; model; batches; encoder; inference |] -> GenIdle.run model (int batches) encoder inference; 0
         | _ ->
-            eprintfn "usage: Hearts.Experiments bench <model> <games> [torch threads] | benchmark <model> <seed> <games> | tune <seed> <games> [variation ...] | wdata <model> <seed> <games> <output.csv> | wexact <data.csv> <gamescore | empirical> [output.bin] | wcurve <data.csv> <table.bin> <steps> [form ...] | lambda <seed> <games> | packcheck <store folder> <samples> | fitcheck <stores> <samples> <model> ... | scalecheck <store folder> <samples> <epochs> <scale> ... | inferprof <deals> | genidle <model> <batches> [current | fill] [pipelined | serial] | stress <model> <seconds> <threads> <variant>"
+            eprintfn "usage: Hearts.Experiments bench <model> <games> [torch threads] | benchmark <model> <seed> <games> | duel <challenger> <champion> <seed> <games> | tune <seed> <games> [variation ...] | wdata <model> <seed> <games> <output.csv> | wexact <data.csv> <gamescore | empirical> [output.bin] | wcurve <data.csv> <table.bin> <steps> [form ...] | lambda <seed> <games> | packcheck <store folder> <samples> | fitcheck <stores> <samples> <model> ... | scalecheck <store folder> <samples> <epochs> <scale> ... | inferprof <deals> | genidle <model> <batches> [current | fill] [pipelined | serial] | stress <model> <seconds> <threads> <variant>"
             1
