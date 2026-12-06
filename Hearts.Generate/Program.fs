@@ -7,6 +7,7 @@ open System.Text
 
 open Hearts.Model
 open Hearts.Learn
+open Performance
 
 module Program =
 
@@ -37,7 +38,8 @@ module Program =
     let main argv =
 
         Console.OutputEncoding <- Encoding.UTF8
-        Performance.PowerThrottling.disable()
+        PowerThrottling.disable()
+        Thread.preventOpenMPThreadExplosion ()
 
             // parse command line
         let isGameLevel, advModelPathOpt, iter = parse argv
