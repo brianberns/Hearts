@@ -87,8 +87,8 @@ recorded before 2026-11-23 (commit 10f0996) used the Q♠-breaks-hearts rule eve
   code, give every tensor and Scalar a name and a `use`, or run it in a dispose scope (Scalars need
   the name: scopes don't track them).
 - **One OpenMP thread** (`OMP_NUM_THREADS=1`, set at the start of `main` before anything touches
-  TorchSharp, by `Performance.Thread.preventOpenMPThreadExplosion`; PlayModel and Experiments. Train had
-  it from 9a2cae4 until c0580fe dropped it). Otherwise every thread that calls libtorch on the CPU
+  TorchSharp, by `Performance.Thread.preventOpenMPThreadExplosion`, in Generate, Train, PlayModel and
+  Experiments; Train lacked it from c0580fe to c322c32). Otherwise every thread that calls libtorch on the CPU
   gets its own team of OpenMP threads, one per core: a tournament ran about 760 threads and inferred
   5× slower (2,400 against 12,800 one-row inferences a second from 48 threads, 2026-12-01).
   `torch.set_num_threads(1)` doesn't help: it sets only the calling thread's count.
@@ -100,8 +100,10 @@ recorded before 2026-11-23 (commit 10f0996) used the Q♠-breaks-hearts rule eve
   down to the file cache (`packcheck`, below), and likely slows Generate and PlayModel too. Since b3d63e7
   Generate, Train, PlayModel and Experiments opt out at the start of `main` with
   `Performance.PowerThrottling.disable` (`SetProcessInformation`, `ProcessPowerThrottling`, control mask
-  1, state mask 0); not yet confirmed with a minimized window. A program without it can be excluded by an
-  administrator with `powercfg /powerthrottling disable /path <exe>`.
+  1, state mask 0). Confirmed 2026-12-06 with Generate in a minimized Terminal window: Windows reports the
+  process opted out (control 1, state 0), and it ran about 11 cores spread across both kinds (P-cores
+  48–51% busy, E-cores 43–45%), where throttled Train had left the P-cores at 1–7%. A program without it
+  can be excluded by an administrator with `powercfg /powerthrottling disable /path <exe>`.
 
 ## Heuristic players (`Hearts.Heuristic`)
 
