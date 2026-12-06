@@ -44,7 +44,8 @@ open System.Text
 [<EntryPoint>]
 let main argv =
     Console.OutputEncoding <- Encoding.UTF8
-    Environment.SetEnvironmentVariable("OMP_NUM_THREADS", "1")   // before anything touches TorchSharp (see AGENTS.md)
+    Performance.PowerThrottling.disable ()
+    Performance.Thread.preventOpenMPThreadExplosion ()   // before anything touches TorchSharp (see AGENTS.md)
     match argv with
         | [| "bench"; model; games |] -> Bench.run model (int games) None; 0
         | [| "bench"; model; games; threads |] -> Bench.run model (int games) (Some (int threads)); 0
