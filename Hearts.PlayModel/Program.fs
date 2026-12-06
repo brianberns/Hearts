@@ -9,6 +9,7 @@ open System.Text
 open Hearts.Learn
 open Hearts.Model
 open Hearts.Train
+open Performance
 
 module Program =
 
@@ -64,7 +65,11 @@ module Program =
 
     [<EntryPoint>]
     let main argv =
+
         Console.OutputEncoding <- Encoding.UTF8
-        Environment.SetEnvironmentVariable("OMP_NUM_THREADS", "1")   // performance optimization to avoid thread explosion
+        PowerThrottling.disable()
+        Thread.preventOpenMPThreadExplosion ()
+
         parse argv |> run
+
         0

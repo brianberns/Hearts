@@ -19,6 +19,7 @@
     <ProjectReference Include="..\Hearts.Model\Hearts.Model.fsproj" />
     <ProjectReference Include="..\Hearts.Train\Hearts.Train.fsproj" />
     <ProjectReference Include="..\Hearts\Hearts.fsproj" />
+    <ProjectReference Include="..\Performance\Performance.fsproj" />
   </ItemGroup>
 
 </Project>

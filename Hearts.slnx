@@ -20,5 +20,6 @@
   <Project Path="Hearts.Web/Harness/Hearts.Web.Harness.fsproj" />
   <Project Path="Hearts.Web/Server/Hearts.Web.Server.fsproj" />
   <Project Path="Hearts/Hearts.fsproj" />
+  <Project Path="Performance/Performance.fsproj" Id="d19d6f87-0c26-4647-a438-5ee129f39ab8" />
   <Project Path="PlayingCards/PlayingCards/PlayingCards.fsproj" />
 </Solution>

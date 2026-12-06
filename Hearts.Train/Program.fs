@@ -68,6 +68,7 @@ module Program =
     let main argv =
 
         Console.OutputEncoding <- Encoding.UTF8
+        Performance.PowerThrottling.disable()
 
             // parse command line
         let paths, isGameLevel = parse argv
