@@ -91,6 +91,14 @@ recorded before 2026-11-23 (commit 10f0996) used the Q♠-breaks-hearts rule eve
   gets its own team of OpenMP threads, one per core: a tournament ran about 760 threads and inferred
   5× slower (2,400 against 12,800 one-row inferences a second from 48 threads, 2026-12-01).
   `torch.set_num_threads(1)` doesn't help: it sets only the calling thread's count.
+- **Don't minimize a long run's window.** Windows 11 confines a process whose window is minimized to the
+  efficiency cores of Brian's hybrid CPU (an i9-12900: logical processors 0–15 are performance cores,
+  16–23 efficiency cores), as "EcoQoS". Hearts.Train's batches took 4.4–4.6 s minimized and 2.7–2.8 s
+  from the next batch after the window was restored (2026-12-06); another window in front, or another tab
+  of the same Terminal window, doesn't slow it. This was the switching between two batch speeds once put
+  down to the file cache (`packcheck`, below), and likely slows Generate and PlayModel too. A process can
+  opt out with `SetProcessInformation` (`ProcessPowerThrottling`, control mask 1, state mask 0), or an
+  administrator with `powercfg /powerthrottling disable /path <exe>`.
 
 ## Heuristic players (`Hearts.Heuristic`)
 
@@ -169,10 +177,11 @@ W, each seat's chance of winning the game from the start of a deal (the game-lev
 Training:
 
 - `packcheck <store folder> <samples>` checks `AdvantageSampleStore.readPacked` and `Encoding.unpackMany`
-  against `readSample`. The trainer reads samples at random from stores larger than RAM (23.6 GB for an
-  iteration's six stores), and each read that misses the file cache costs a 4 KB read from the drive, so
-  batch time depends on how much of the stores the cache holds: on 2026-11-30 it switched for hours at a
-  time between 2.55 s and 3.65 s, the slow stretches fitting a cache about 5 GB smaller. (A synchronous
+  against `readSample`. The trainer reads samples at random from stores larger than the file cache holds
+  (51 GB for iteration 5's twelve stores, against 32 GB of RAM); each read that misses the cache costs a
+  4 KB read from the drive (about two reads in three in iteration 5). Batch time switching for hours between
+  two speeds (2.55 s and 3.65 s on 2026-11-30), once put down to the cache, was most likely a minimized
+  window (above). (A synchronous
   handle shared by all threads once capped reads at about 63,000 a second; Store.fs now keeps a handle per
   reading thread.)
 - `fitcheck <store folder> <samples> <model> ...` measures how well a model fits its own training samples, by
