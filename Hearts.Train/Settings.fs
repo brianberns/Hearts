@@ -64,7 +64,7 @@ module Settings =
 #if DEBUG
             NumEvaluationGames = 20
 #else
-            NumEvaluationGames = 2000
+            NumEvaluationGames = 10_000
 #endif
             Device = torch.CUDA
             ModelDirPath = Path.Combine(".", "Models")
