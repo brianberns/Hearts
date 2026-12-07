@@ -15,7 +15,7 @@ module Duel =
 
     /// Loads the model in the given checkpoint, in whichever encoding it was trained on. Answers a
     /// description, a seeded player factory, and the model to dispose of.
-    let private load path =
+    let load path =
         let inputSize = Legacy.inputSizeOf path
         if inputSize = Legacy.inputSize then
             let model = Legacy.load path

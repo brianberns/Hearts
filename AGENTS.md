@@ -137,7 +137,9 @@ Players and tournaments:
   real tournament's allocations made that frequent. Reproduce it with a tournament instead (PlayModel
   or `benchmark`, with the workaround removed).
 - `benchmark <model> <seed> <games>` runs the benchmark for model training: the model vs three Killer
-  Hearts V8. The target for game-aware models is the production model's 0.2708 (40,000 games, seed
+  Hearts V8. It takes the production model too (through `Legacy`): 0.2683 on 2026-12-07 (20,000 games, seed
+  20261125), confirming its 0.2708 in today's engine. The trainer's own 2,000-game tournaments are ±2 points:
+  i006-e008 scored 0.3145 there and 0.2821 here (20,000 games, same seed as production's). The target for game-aware models is the production model's 0.2708 (40,000 games, seed
   20261125, built from bb2d763, the last commit whose encoding loads it). On 2026-11-23, before the
   arena's hearts-break rule and Killer's readier trailing Shoot, it had measured 0.3020 (10,000 games).
 - `duel <challenger> <champion> <seed> <games>` plays one model against three of another, like
