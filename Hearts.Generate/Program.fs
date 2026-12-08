@@ -11,26 +11,45 @@ open Performance
 
 module Program =
 
-    /// Parses command line arguments.
+    /// Parses a model's payoff level and iteration from its file
+    /// name, e.g. "AdvantageModel-Game-i001-e010.pt".
+    let private parseModel (modelPath : string) =
+        let chunks =
+            Path.GetFileNameWithoutExtension(modelPath)
+                .Split('-')
+        let isGameLevel =
+            match chunks[1] with
+                | "Game" -> true
+                | "Deal" -> false
+                | _ -> failwith "Invalid payoff level"
+        let iter = Int32.Parse(chunks[2][1 ..])
+        isGameLevel, iter
+
+    /// Parses an explicit payoff level.
+    let private parseLevel = function
+        | "Game" -> true
+        | "Deal" -> false
+        | level -> failwith $"Invalid payoff level: {level}"
+
+    /// Parses command line arguments: an optional payoff level and an
+    /// optional model. Answers the payoff level, the model, and the
+    /// iteration whose samples are generated next, less one.
     let private parse (argv : _[]) =
-        match argv.Length with
-            | 0 -> true, None, 0   // assume game-level payoff by default
-            | 1 ->
-                match argv[0] with
-                    | "Game" -> true, None, 0
-                    | "Deal" -> false, None, 0
-                    | modelPath ->
-                        let chunks =
-                            Path.GetFileNameWithoutExtension(modelPath)   // e.g. "AdvantageModel-Game-i001.pt"
-                                .Split('-')
-                        let isGameLevel =
-                            match chunks[1] with
-                                | "Game" -> true
-                                | "Deal" -> false
-                                | _ -> failwith "Invalid payoff level"
-                        let iter =
-                            Int32.Parse(chunks[2][1 ..])
-                        isGameLevel, Some modelPath, iter
+        match argv with
+            | [||] -> false, None, 0   // assume deal-level payoff by default
+            | [| ("Game" | "Deal") as level |] ->
+                parseLevel level, None, 0
+            | [| modelPath |] ->
+                let isGameLevel, iter = parseModel modelPath
+                isGameLevel, Some modelPath, iter
+            | [| level; modelPath |] ->
+                let isGameLevel = parseLevel level
+                let isModelGameLevel, iter = parseModel modelPath
+                if isGameLevel = isModelGameLevel then
+                    isGameLevel, Some modelPath, iter
+                elif isGameLevel then
+                    true, Some modelPath, 0   // warm start: a deal-level model generates game-level iteration 1
+                else failwith "A game-level model can't generate deal-level samples"
             | _ -> failwith $"Invalid arguments: {argv}"
 
     /// Generates samples for the next iteration.

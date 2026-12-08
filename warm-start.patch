@@ -1,0 +1,87 @@
+diff --git a/Hearts.Generate/Generate.fs b/Hearts.Generate/Generate.fs
+index b864615..f595d41 100644
+--- a/Hearts.Generate/Generate.fs
++++ b/Hearts.Generate/Generate.fs
+@@ -100,9 +100,9 @@ module Generate =
+                             settings.NumHiddenLayers
+                             settings.Device
+                             modelPath
+-                    if model.IsGameLevel = settings.GameLevelPayoff then
+-                        model
+-                    else failwith "Invalid model level")
++                    if model.IsGameLevel && not settings.GameLevelPayoff then
++                        failwith "Invalid model level"
++                    else model)   // a deal-level model can warm-start game-level samples
+ 
+             // initialize state
+         use state =
+diff --git a/Hearts.Generate/Program.fs b/Hearts.Generate/Program.fs
+index f3f5670..179aad4 100644
+--- a/Hearts.Generate/Program.fs
++++ b/Hearts.Generate/Program.fs
+@@ -11,26 +11,46 @@ open Performance
+ 
+ module Program =
+ 
+-    /// Parses command line arguments.
++    /// Parses a model's payoff level and iteration from its file
++    /// name, e.g. "AdvantageModel-Game-i001-e010.pt".
++    let private parseModel (modelPath : string) =
++        let chunks =
++            Path.GetFileNameWithoutExtension(modelPath)
++                .Split('-')
++        let isGameLevel =
++            match chunks[1] with
++                | "Game" -> true
++                | "Deal" -> false
++                | _ -> failwith "Invalid payoff level"
++        let iter =
++            Int32.Parse(chunks[2][1 ..])
++        isGameLevel, iter
++
++    /// Parses a payoff level.
++    let private parseLevel = function
++        | "Game" -> true
++        | "Deal" -> false
++        | level -> failwith $"Invalid payoff level: {level}"
++
++    /// Parses command line arguments: an optional payoff level and an
++    /// optional model. Answers the payoff level, the model, and the
++    /// iteration whose samples are generated next, less one.
+     let private parse (argv : _[]) =
+-        match argv.Length with
+-            | 0 -> true, None, 0   // assume game-level payoff by default
+-            | 1 ->
+-                match argv[0] with
+-                    | "Game" -> true, None, 0
+-                    | "Deal" -> false, None, 0
+-                    | modelPath ->
+-                        let chunks =
+-                            Path.GetFileNameWithoutExtension(modelPath)   // e.g. "AdvantageModel-Game-i001.pt"
+-                                .Split('-')
+-                        let isGameLevel =
+-                            match chunks[1] with
+-                                | "Game" -> true
+-                                | "Deal" -> false
+-                                | _ -> failwith "Invalid payoff level"
+-                        let iter =
+-                            Int32.Parse(chunks[2][1 ..])
+-                        isGameLevel, Some modelPath, iter
++        match argv with
++            | [||] -> true, None, 0   // assume game-level payoff by default
++            | [| ("Game" | "Deal") as level |] ->
++                parseLevel level, None, 0
++            | [| modelPath |] ->
++                let isGameLevel, iter = parseModel modelPath
++                isGameLevel, Some modelPath, iter
++            | [| level; modelPath |] ->
++                let isGameLevel = parseLevel level
++                let isModelGameLevel, iter = parseModel modelPath
++                if isGameLevel = isModelGameLevel then
++                    isGameLevel, Some modelPath, iter
++                elif isGameLevel then
++                    true, Some modelPath, 0   // warm start: a deal-level model generates game-level iteration 1
++                else failwith "A game-level model can't generate deal-level samples"
+             | _ -> failwith $"Invalid arguments: {argv}"
+ 
+     /// Generates samples for the next iteration.

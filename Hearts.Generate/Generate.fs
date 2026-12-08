@@ -100,9 +100,9 @@ module Generate =
                             settings.NumHiddenLayers
                             settings.Device
                             modelPath
-                    if model.IsGameLevel = settings.GameLevelPayoff then
-                        model
-                    else failwith "Invalid model level")
+                    if model.IsGameLevel && not settings.GameLevelPayoff then
+                        failwith "Invalid model level"
+                    else model)   // a deal-level model can warm-start game-level samples
 
             // initialize state
         use state =
