@@ -87,7 +87,8 @@ recorded before 2026-11-23 (commit 10f0996) used the Q♠-breaks-hearts rule eve
   code, give every tensor and Scalar a name and a `use`, or run it in a dispose scope (Scalars need
   the name: scopes don't track them).
 - **One OpenMP thread** (`OMP_NUM_THREADS=1`, set at the start of `main` before anything touches
-  TorchSharp; PlayModel and Train since 9a2cae4). Otherwise every thread that calls libtorch on the CPU
+  TorchSharp, by `Performance.Thread.preventOpenMPThreadExplosion`, in Generate, Train, PlayModel and
+  Experiments; Train lacked it from c0580fe to c322c32). Otherwise every thread that calls libtorch on the CPU
   gets its own team of OpenMP threads, one per core: a tournament ran about 760 threads and inferred
   5× slower (2,400 against 12,800 one-row inferences a second from 48 threads, 2026-12-01).
   `torch.set_num_threads(1)` doesn't help: it sets only the calling thread's count.
@@ -96,9 +97,13 @@ recorded before 2026-11-23 (commit 10f0996) used the Q♠-breaks-hearts rule eve
   16–23 efficiency cores), as "EcoQoS". Hearts.Train's batches took 4.4–4.6 s minimized and 2.7–2.8 s
   from the next batch after the window was restored (2026-12-06); another window in front, or another tab
   of the same Terminal window, doesn't slow it. This was the switching between two batch speeds once put
-  down to the file cache (`packcheck`, below), and likely slows Generate and PlayModel too. A process can
-  opt out with `SetProcessInformation` (`ProcessPowerThrottling`, control mask 1, state mask 0), or an
-  administrator with `powercfg /powerthrottling disable /path <exe>`.
+  down to the file cache (`packcheck`, below), and likely slows Generate and PlayModel too. Since b3d63e7
+  Generate, Train, PlayModel and Experiments opt out at the start of `main` with
+  `Performance.PowerThrottling.disable` (`SetProcessInformation`, `ProcessPowerThrottling`, control mask
+  1, state mask 0). Confirmed 2026-12-06 with Generate in a minimized Terminal window: Windows reports the
+  process opted out (control 1, state 0), and it ran about 11 cores spread across both kinds (P-cores
+  48–51% busy, E-cores 43–45%), where throttled Train had left the P-cores at 1–7%. A program without it
+  can be excluded by an administrator with `powercfg /powerthrottling disable /path <exe>`.
 
 ## Heuristic players (`Hearts.Heuristic`)
 
@@ -132,7 +137,9 @@ Players and tournaments:
   real tournament's allocations made that frequent. Reproduce it with a tournament instead (PlayModel
   or `benchmark`, with the workaround removed).
 - `benchmark <model> <seed> <games>` runs the benchmark for model training: the model vs three Killer
-  Hearts V8. The target for game-aware models is the production model's 0.2708 (40,000 games, seed
+  Hearts V8. It takes the production model too (through `Legacy`): 0.2683 on 2026-12-07 (20,000 games, seed
+  20261125), confirming its 0.2708 in today's engine. The trainer's own 2,000-game tournaments are ±2 points:
+  i006-e008 scored 0.3145 there and 0.2821 here (20,000 games, same seed as production's). The target for game-aware models is the production model's 0.2708 (40,000 games, seed
   20261125, built from bb2d763, the last commit whose encoding loads it). On 2026-11-23, before the
   arena's hearts-break rule and Killer's readier trailing Shoot, it had measured 0.3020 (10,000 games).
 - `duel <challenger> <champion> <seed> <games>` plays one model against three of another, like
@@ -144,7 +151,27 @@ Players and tournaments:
   production's level, Killer stops ranking models: i005-e013 of the second run beat Killer 0.2752 (20,000
   games) against production's 0.2708, but lost to production head to head, 0.2139 ± 0.0057 (20,000
   games, seed 20261206, 15 min with training running); duel.py agreed, 0.2143 ± 0.0061 (17,600 games,
-  42 min). Choose checkpoints by duels against production, not by the benchmark.
+  42 min). Choose checkpoints by duels against production, not by the benchmark. The second run's
+  iterations 5 and 6 both stalled at about 0.22 against production (i006 e008–e017: 0.198–0.225),
+  though i006-e008 beat i005-e017 head to head, 0.2691, and both beat Killer more often than production.
+- `dealdiag <challenger> <champion> <seed> <deals>` plays each deal five times on the same cards (four
+  champions; then the challenger in each seat against three) and compares the challenger's result in a
+  seat with the champion's own there: points, deal-level payoff, points against the best (lowest)
+  opponent, moons made and suffered, the Q♠ and hearts, by pass direction. It found why the second run
+  stalls against production (2026-12-07, i006-e017 vs production, 40,000 deals, 14 min): per deal the two
+  are level on points (−0.006 ± 0.027) and on deal-level payoff (−0.009 ± 0.022), but i006 is
+  0.438 ± 0.027 points a deal worse against its best opponent, in every pass direction. It shoots less
+  (2.91% of seat-deals against 4.68%), is shot more (15.70% against 14.03%: production shoots against it
+  more often than against itself) and takes fewer small points (Q♠ 19.3% against 20.6%, hearts 2.72
+  against 3.21). The deal-level payoff, the others' average less one's own, is linear in points, so it
+  is indifferent to that trade: being shot (you and two others +26, the shooter 0) scores −8⅔, the same
+  as a lone Q♠. But a game is won by beating the best opponent, and being shot puts you 26 behind the
+  shooter. So training on the deal-level payoff can drift along a flat valley of equally paid
+  strategies, and the second run drifted toward one that loses games. The game-level payoff sees it
+  from the first deal: by `WinChance`, being shot costs 1.48 times a lone Q♠ (hearts spread) at 0-0-0-0
+  (ΔW −0.105 against −0.071), 1.63 times at 40-40-40-40 and 1.8 times at 75; shooting is worth about
+  three times being shot, as under the deal-level payoff. A blend ΔW + λ·d with λ = 0.0093 dilutes that
+  ratio to about 1.22 at the start.
 - `tune <seed> <games> [variation ...]` compares variations of Killer Hearts V8 (`Tune.variations`)
   against three V8. Confirm a winner on a fresh seed before adopting it.
 

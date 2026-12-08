@@ -10,9 +10,10 @@
     <Compile Include="Players.fs" />
     <Compile Include="Bench.fs" />
     <Compile Include="Tune.fs" />
-    <Compile Include="Benchmark.fs" />
     <Compile Include="Legacy.fs" />
     <Compile Include="Duel.fs" />
+    <Compile Include="DealDiag.fs" />
+    <Compile Include="Benchmark.fs" />
     <Compile Include="WData.fs" />
     <Compile Include="WExact.fs" />
     <Compile Include="WCurve.fs" />
@@ -38,6 +39,7 @@
     <ProjectReference Include="..\Hearts.Heuristic\Hearts.Heuristic.fsproj" />
     <ProjectReference Include="..\Hearts.Learn\Hearts.Learn.fsproj" />
     <ProjectReference Include="..\Hearts.Model\Hearts.Model.fsproj" />
+    <ProjectReference Include="..\Performance\Performance.fsproj" />
   </ItemGroup>
 
 </Project>
