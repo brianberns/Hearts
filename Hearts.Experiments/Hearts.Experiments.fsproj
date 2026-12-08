@@ -12,6 +12,7 @@
     <Compile Include="Tune.fs" />
     <Compile Include="Legacy.fs" />
     <Compile Include="Duel.fs" />
+    <Compile Include="DealDiag.fs" />
     <Compile Include="Benchmark.fs" />
     <Compile Include="WData.fs" />
     <Compile Include="WExact.fs" />

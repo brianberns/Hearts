@@ -151,7 +151,27 @@ Players and tournaments:
   production's level, Killer stops ranking models: i005-e013 of the second run beat Killer 0.2752 (20,000
   games) against production's 0.2708, but lost to production head to head, 0.2139 ± 0.0057 (20,000
   games, seed 20261206, 15 min with training running); duel.py agreed, 0.2143 ± 0.0061 (17,600 games,
-  42 min). Choose checkpoints by duels against production, not by the benchmark.
+  42 min). Choose checkpoints by duels against production, not by the benchmark. The second run's
+  iterations 5 and 6 both stalled at about 0.22 against production (i006 e008–e017: 0.198–0.225),
+  though i006-e008 beat i005-e017 head to head, 0.2691, and both beat Killer more often than production.
+- `dealdiag <challenger> <champion> <seed> <deals>` plays each deal five times on the same cards (four
+  champions; then the challenger in each seat against three) and compares the challenger's result in a
+  seat with the champion's own there: points, deal-level payoff, points against the best (lowest)
+  opponent, moons made and suffered, the Q♠ and hearts, by pass direction. It found why the second run
+  stalls against production (2026-12-07, i006-e017 vs production, 40,000 deals, 14 min): per deal the two
+  are level on points (−0.006 ± 0.027) and on deal-level payoff (−0.009 ± 0.022), but i006 is
+  0.438 ± 0.027 points a deal worse against its best opponent, in every pass direction. It shoots less
+  (2.91% of seat-deals against 4.68%), is shot more (15.70% against 14.03%: production shoots against it
+  more often than against itself) and takes fewer small points (Q♠ 19.3% against 20.6%, hearts 2.72
+  against 3.21). The deal-level payoff, the others' average less one's own, is linear in points, so it
+  is indifferent to that trade: being shot (you and two others +26, the shooter 0) scores −8⅔, the same
+  as a lone Q♠. But a game is won by beating the best opponent, and being shot puts you 26 behind the
+  shooter. So training on the deal-level payoff can drift along a flat valley of equally paid
+  strategies, and the second run drifted toward one that loses games. The game-level payoff sees it
+  from the first deal: by `WinChance`, being shot costs 1.48 times a lone Q♠ (hearts spread) at 0-0-0-0
+  (ΔW −0.105 against −0.071), 1.63 times at 40-40-40-40 and 1.8 times at 75; shooting is worth about
+  three times being shot, as under the deal-level payoff. A blend ΔW + λ·d with λ = 0.0093 dilutes that
+  ratio to about 1.22 at the start.
 - `tune <seed> <games> [variation ...]` compares variations of Killer Hearts V8 (`Tune.variations`)
   against three V8. Confirm a winner on a fresh seed before adopting it.
 
