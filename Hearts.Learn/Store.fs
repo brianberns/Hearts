@@ -72,7 +72,7 @@ module AdvantageSampleStore =
             let nBytesRead = RandomAccess.Read(handle, magic', 0L)
             assert(nBytesRead = magic.Length)
             if magic' <> magic then
-                failwith $"Invalid magic bytes: {magic'}"
+                failwith $"Invalid magic bytes: %A{magic'}"
 
                 // read iteration number
             let buf = Array.zeroCreate<byte> sizeof<int32>
