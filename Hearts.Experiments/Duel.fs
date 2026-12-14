@@ -5,6 +5,7 @@ open System.Diagnostics
 open System.IO
 
 open Hearts
+open Hearts.Heuristic
 open Hearts.Model
 
 /// Two models head to head, by game wins under arena rules: the challenger against three copies of the
@@ -13,9 +14,12 @@ open Hearts.Model
 /// in the F# engine.
 module Duel =
 
-    /// Loads the model in the given checkpoint, in whichever encoding it was trained on. Answers a
-    /// description, a seeded player factory, and the model to dispose of.
+    /// Loads the model in the given checkpoint, in whichever encoding it was trained on, or Killer
+    /// Hearts V8 for "killer". Answers a description, a seeded player factory, and what to dispose of.
     let load path =
+        if String.Equals(path, "killer", StringComparison.OrdinalIgnoreCase) then
+            "Killer Hearts V8", (fun (_ : uint64) -> Killer.player), { new IDisposable with member _.Dispose() = () }
+        else
         let inputSize = Legacy.inputSizeOf path
         if inputSize = Legacy.inputSize then
             let model = Legacy.load path

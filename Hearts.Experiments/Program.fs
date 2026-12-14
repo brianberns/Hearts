@@ -12,6 +12,10 @@
 ///        one model vs three of another, either of which may be the production model (540-flag encoding)
 ///    dealdiag <challenger> <champion> <seed> <deals>
 ///        where the challenger gains or loses points against the champion, deal by deal
+///    scorediag <actor> <champion> <seed> <deals>
+///        how a game-level actor responds to the game score, in one seat vs three score-blind champions
+///    fromscore <model> <seed> <games> <score> <score> <score> <score>
+///        each seat's chance of winning from the given game score, with the model in every seat
 ///    tune <seed> <games> [variation ...]
 ///        variations of Killer Hearts V8 (see Tune.variations), each vs three V8
 ///    wdata <model> <seed> <games> <output.csv>
@@ -54,6 +58,8 @@ let main argv =
         | [| "benchmark"; model; seed; games |] -> Benchmark.run model (int seed) (int games); 0
         | [| "duel"; challenger; champion; seed; games |] -> Duel.run challenger champion (int seed) (int games); 0
         | [| "dealdiag"; challenger; champion; seed; deals |] -> DealDiag.run challenger champion (int seed) (int deals); 0
+        | [| "scorediag"; actor; champion; seed; deals |] -> ScoreDiag.run actor champion (int seed) (int deals); 0
+        | [| "fromscore"; model; seed; games; s0; s1; s2; s3 |] -> FromScore.run model (int seed) (int games) [| int s0; int s1; int s2; int s3 |]; 0
         | args when args.Length >= 3 && args[0] = "tune" -> Tune.run (int args[1]) (int args[2]) (List.ofArray args[3..]); 0
         | [| "wdata"; model; seed; games; output |] -> WData.run model (int seed) (int games) output; 0
         | [| "wexact"; data; model |] -> WExact.run data model None; 0
@@ -68,5 +74,5 @@ let main argv =
         | [| "genidle"; model; batches |] -> GenIdle.run model (int batches) "current" "pipelined"; 0
         | [| "genidle"; model; batches; encoder; inference |] -> GenIdle.run model (int batches) encoder inference; 0
         | _ ->
-            eprintfn "usage: Hearts.Experiments bench <model> <games> [torch threads] | benchmark <model> <seed> <games> | duel <challenger> <champion> <seed> <games> | dealdiag <challenger> <champion> <seed> <deals> | tune <seed> <games> [variation ...] | wdata <model> <seed> <games> <output.csv> | wexact <data.csv> <gamescore | empirical> [output.bin] | wcurve <data.csv> <table.bin> <steps> [form ...] | lambda <seed> <games> | packcheck <store folder> <samples> | fitcheck <stores> <samples> <model> ... | scalecheck <store folder> <samples> <epochs> <scale> ... | inferprof <deals> | genidle <model> <batches> [current | fill] [pipelined | serial] | stress <model> <seconds> <threads> <variant>"
+            eprintfn "usage: Hearts.Experiments bench <model> <games> [torch threads] | benchmark <model> <seed> <games> | duel <challenger> <champion> <seed> <games> | dealdiag <challenger> <champion> <seed> <deals> | scorediag <actor> <champion> <seed> <deals> | fromscore <model> <seed> <games> <score> <score> <score> <score> | tune <seed> <games> [variation ...] | wdata <model> <seed> <games> <output.csv> | wexact <data.csv> <gamescore | empirical> [output.bin] | wcurve <data.csv> <table.bin> <steps> [form ...] | lambda <seed> <games> | packcheck <store folder> <samples> | fitcheck <stores> <samples> <model> ... | scalecheck <store folder> <samples> <epochs> <scale> ... | inferprof <deals> | genidle <model> <batches> [current | fill] [pipelined | serial] | stress <model> <seconds> <threads> <variant>"
             1

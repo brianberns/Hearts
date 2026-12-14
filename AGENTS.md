@@ -172,6 +172,17 @@ Players and tournaments:
   (ΔW −0.105 against −0.071), 1.63 times at 40-40-40-40 and 1.8 times at 75; shooting is worth about
   three times being shot, as under the deal-level payoff. A blend ΔW + λ·d with λ = 0.0093 dilutes that
   ratio to about 1.22 at the start.
+- `scorediag <actor> <champion> <seed> <deals>` asks how a game-level model responds to the game score.
+  The actor plays one seat against three score-blind champions (deal-level, or Killer), so any change
+  is the actor's doing. Each deal is played at 0-0-0-0 and at each scenario's score, on the same cards
+  with the same random numbers, and each role is compared with its own seat at 0-0-0-0. The scenarios
+  are: leading while a high scorer can end the game (feed it?); trailing behind a low scorer while a high
+  scorer at 90, or at 98, can end it (spare it, feed the low scorer?). It reports points, the Q♠, hearts,
+  moons, and which role won the trick on which the actor played the Q♠. A score-blind actor
+  (production) gives exactly zero differences.
+- `fromscore <model> <seed> <games> <score> <score> <score> <score>` plays whole games from the given
+  score with the model in every seat, and reports each seat's chance of winning: an empirical W.
+- `duel`, `dealdiag` and `scorediag` take `killer` for Killer Hearts V8 in place of a model.
 - `tune <seed> <games> [variation ...]` compares variations of Killer Hearts V8 (`Tune.variations`)
   against three V8. Confirm a winner on a fresh seed before adopting it.
 
