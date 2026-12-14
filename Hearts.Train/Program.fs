@@ -28,7 +28,7 @@ module Program =
         let isGameLevelPayoff =
             paths
                 |> Seq.map (fun (path : string) ->
-                    let chunks = path.Split("-")
+                    let chunks = Path.GetFileName(path).Split('-')
                     chunks.Length >= 2 && chunks[1] = "Game")   // e.g. "AdvantageSamples-Game-i001-15916.bin"
                 |> Seq.distinct
                 |> Seq.exactlyOne
