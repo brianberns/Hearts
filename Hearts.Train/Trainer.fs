@@ -67,18 +67,23 @@ module Trainer =
     /// Indexes every sample in the given stores, optimized for
     /// space.
     let private indexSamples (sampleStores : AdvantageSampleStoreGroup) =
-        [|
-            let storeCount = sampleStores.Count
-            assert(storeCount <= int32 Int16.MaxValue)
+        assert(sampleStores.Count <= int Int16.MaxValue)
+        assert(sampleStores.NumSamples <= int64 Array.MaxLength)
 
-            for iStore = 0s to int16 storeCount - 1s do
+            // get the overall index of the first sample in each store
+        let starts =
+            Array.init sampleStores.Count (fun i ->
+                int sampleStores[i].Count)
+                |> Array.scan (+) 0
 
-                let sampleCount = sampleStores[int iStore].Count
-                assert(sampleCount <= int64 Int32.MaxValue)
-
-                for iSample = 0 to int sampleCount - 1 do
-                    struct (iStore, iSample)
-        |]
+            // create an index for each sample
+        let indexPairs = Array.zeroCreate (int sampleStores.NumSamples)
+        for iStore = 0 to sampleStores.Count - 1 do
+            let start = starts[iStore]
+            for iSample = 0 to int sampleStores[iStore].Count - 1 do
+                indexPairs[start + iSample]
+                    <- struct (int16 iStore, iSample)
+        indexPairs
 
     /// Breaks the given samples into randomized batches.
     let private createBatches
