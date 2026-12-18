@@ -277,11 +277,16 @@ Source iteration | # samples
 
 ## Iteration 6
 
+I generated twelve new sample stores and added them to all of the stores used in the previous iteration.
+
 Source iteration | # samples
 -----: | -----:
-1 | 
-2 | 
-*Total* | 
+2 | 185,862,246
+3 | 232,420,491
+4 | 245,184,192
+5 | 244,206,821
+6 | 245,516,618
+*Total* | 1,153,190,368
 
 # Footnotes
 
