@@ -70,7 +70,7 @@ Several simplifications to Deep CFR are possible when applying it to Hearts:
 
 1. Since Hearts strategy is the same for all players, there is no need to train a separate model for each player. Instead, all players can share the same model.
 2. Because misdirection and bluffing are not a major part of Hearts strategy, the "tail chasing" behavior of CFR described above is not a concern. Empirical results show that the strategy network converges directly on an approximate Nash equilibrium after fewer than ten iterations. There is no need to train a separate network on the average strategy.[^2]
-3. For the same reason, training data from earlier iterations is less important for keeping the strategy evolution "on track" to a Nash equilibrium. Instead of reservoir sampling, we can train the next iteration using data generated only by recent iterations. This can speed up the training phase considerably.
+3. In some situations, training data from earlier iterations is less important for keeping the strategy evolution "on track" to a Nash equilibrium. In these cases, we can train the next iteration using data generated only by recent iterations, which speeds up the training phase considerably.
 
 ## Adapting Hearts
 
@@ -98,7 +98,7 @@ Note that the sign of the payoff is reversed so that taking more points results 
 
 An ideal Hearts payoff function must also take the score of the game into account in order to make the best strategic decisions for winning the game. However, modeling such game-level play depends on an objective that is not explicitly defined by the rules of Hearts. For example, is it better to play conservatively and finish in second place rather than take a risk and possibly finish last? The rule we adopt is to reward one point to the winning player and no points to the other players. This all-or-nothing reward structure encourages the most aggressive play.
 
-*[Insert description here.]*
+However, this single bit of feedback at the end of the game does not provide a very good signal on its own for training a model, because the effect of a single choice early in the game on the final outcome of the game is too weak. Instead, I used Claude to create a large number of synthetic game score trajectories from 0-0-0-0 through the end of the game. Based on this data, we defined a function that takes the current game score as input (at a deal boundary) and returns the winning probability of each player at that point. For example, when the game score is 6-33-19-46, the first player has a greater probability of winning than the last player. Using that function, we then defined a game-level payoff function as the difference in winning probability for each player from the beginning of a deal to the end of the deal. For example, if the game score after the next deal is 32-59-19-72, the third player has shot the moon and receives a large positive payoff for that deal while the other players all get negative payoffs. This provides a much more direct training signal and allows us to traverse a single deal at a time while still being aware of the game score.
 
 # Design
 
