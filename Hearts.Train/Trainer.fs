@@ -82,26 +82,24 @@ module Trainer =
 
     /// Breaks the given samples into randomized batches.
     let private createBatches
-        batchSize subBatchSize (indexPairs : _[])
+        batchSize subBatchSize indexPairs
         (sampleStores : AdvantageSampleStoreGroup) =
 
             // randomize index pairs into batches and sub-batches
-        let indexBatches =
-            [| 0 .. indexPairs.Length - 1 |]
-                |> Array.randomShuffle
+        let indexPairBatches =
+            Array.randomShuffleInPlace indexPairs               // shuffle in place to reduce memory consumption
+            indexPairs
                 |> Seq.chunkBySize subBatchSize                 // e.g. sub-batches of 10,000 rows each
                 |> Seq.chunkBySize (batchSize / subBatchSize)   // e.g. each batch contains 500,000 / 10,000 = 50 sub-batches
 
             // stream samples
         seq {
-            for indexBatch in indexBatches do
+            for indexPairBatch in indexPairBatches do
                 let stopwatch = Stopwatch.StartNew()
                 let batch : Batch =
                     seq {
-                        for indexSubBatch in indexBatch do
-                            indexSubBatch
-                                |> Array.map (Array.get indexPairs)
-                                |> SubBatch.read sampleStores
+                        for indexPairSubBatch in indexPairBatch do
+                            SubBatch.read sampleStores indexPairSubBatch
                     }
                 batch, stopwatch
         }
@@ -263,9 +261,8 @@ module Trainer =
 
             // index samples
         let holdoutPairs, trainingPairs =
-            let indexPairs =
-                indexSamples sampleStores
-                    |> Array.randomShuffle
+            let indexPairs = indexSamples sampleStores
+            Array.randomShuffleInPlace indexPairs                // shuffle in place to reduce memory consumption
             Array.splitAt (indexPairs.Length / 100) indexPairs   // hold out 1% of samples
 
             // prepare holdout samples
