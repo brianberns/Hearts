@@ -269,7 +269,7 @@ module Trainer =
         Array.randomShuffleInPlace indexPairs   // shuffle in place to reduce memory consumption
 
             // split samples into holdout vs. training
-        let nHoldout = max 1_000_000 (indexPairs.Length / 100)   // hold out no more than 1% of samples
+        let nHoldout = min 1_000_000 (indexPairs.Length / 100)   // hold out no more than 1% of samples
         let holdoutPairs = indexPairs[0 .. nHoldout - 1]
         let trainingPairs =
             ArraySegment(indexPairs, nHoldout, indexPairs.Length - nHoldout)
