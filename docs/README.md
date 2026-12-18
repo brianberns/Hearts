@@ -265,11 +265,15 @@ Source iteration | # samples
 
 ## Iteration 5
 
+I generated twelve new samples stores again, but using a 2:1 ratio produced a player that forgot the lessons of earlier iterations and over-reacted to recent iterations. This is exactly the situation that Deep CFR was designed to correct, so I re-ran the training with a 1:1 ratio (mostly) of samples from iterations 2-5. This took much longer to run, but produced a much better player, beating Killer 24.0% of the time in 19 epochs.
+
 Source iteration | # samples
 -----: | -----:
-1 | 
-2 | 
-*Total* | 
+2 | 185,862,246
+3 | 232,420,491
+4 | 245,184,192
+5 | 244,206,821
+*Total* | 907,673,750
 
 ## Iteration 6
 
