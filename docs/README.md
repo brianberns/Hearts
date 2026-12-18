@@ -221,113 +221,41 @@ The basic process is to alternate running `Hearts.Generate` and `Hearts.Train` f
 
 # Training details
 
-One of the few constants I encountered in training a Hearts model is that more sample data produces better results. During my first major training run, I aimed to traverse at least 100,000 deals for each iteration, producing about 1,000 samples per deal, for a total of more than 100,000,000 samples per iteration. This was a large amount of data, amounting to 100+ GB of packed binary files over all the iterations. The entire process took several days, running mostly on my desktop computer (Intel i9-12900 CPU with a NVIDIA GeForce RTX 3070 GPU), with minor assistance from an old laptop.
+One of the few constants I encountered in training a Hearts model is that more sample data produces better results. Towards that end, I designed a system that can generate and consume 100s of millions of samples at a time.
 
-The details below are from my second major training run in late 2026.
+The details below are from my second major training run in late 2026, which used the game-level payoff function described above.
 
-## Deal-level training
+## Iteration 1
 
-### Iteration 1
+I generated twelve sample stores (based on random play) of about 19 million samples each. Using these, I ran a training iteration for 35 epochs, reaching a win rate of 7.1% against the strong heuristic player based on *Killer Hearts* (in a 1v3 tournament).
 
-I generated six deal-level sample stores of about 19 million samples each. Using these, I ran a training iteration for eight epochs, reaching a win rate of 6.9% against a strong heuristic player based on *Killer Hearts*. In retrospect, I should probably have allowed training to continue for more epochs, but this was still a good start.
-
-ID | Source iteration | # samples
-:--- | -----: | -----:
-07249 | 1 | 19,125,315
-15916 | 1 | 19,083,034
-24704 | 1 | 19,138,772
-33510 | 1 | 19,080,417
-45422 | 1 | 18,902,725
-52879 | 1 | 18,998,725
-*Total* | | 114,328,988
-
-The epoch 7 checkpoint was chosen as the best with a win rate of 6.89% vs. Killer Hearts as measured by 20,000-game tournaments.
+Source iteration | # samples
+-----: | -----:
+1 | 227,863,098
 
 ------------
 
-### Iteration 2
+## Iteration 2
 
-I generated three new sample stores from the best Iteration 1 checkpoint and used them along with three of the Iteration 1 samples stores. Training ran for 46 epochs, maxing out at a 15.5% win rate.
+I generated ten new sample stores from the best iteration 1 checkpoint and used them with five of the original stores. This was biased towards the newer samples in a 2:1 ratio (on top of the 2:1 iteration-based weighting), rather than following the 1:1 ratio prescribed by Deep CFR. Training ran for 50 epochs, and produced a player with a win rate of 13.3% vs. Killer.
 
-ID | Source iteration | # samples
-:--- | -----: | -----:
-07249 | 1 | 19,125,315
-15916 | 1 | 19,083,034
-24704 | 1 | 19,138,772
-09114 | 2 | 18,646,710
-62925 | 2 | 18,758,566
-83338 | 2 | 18,551,803
-*Total* | | 113,304,200
-
-The epoch 44 checkpoint was chosen as the best with a win rate of 15.45%.
+Source iteration | # samples
+-----: | -----:
+1 | 95,075,412
+2 | 185,862,246
+*Total* | 280,937,658
 
 ------------
 
-### Iteration 3
-
-I generated only two new sample stores from the best Iteration 2 checkpoint and trained with an even mix of stores from all three iterations, which is standard for Deep CFR.
-
-ID | Source iteration | # samples
-:--- | -----: | -----:
-07249 | 1 | 19,125,315
-15916 | 1 | 19,083,034
-09114 | 2 | 18,646,710
-62925 | 2 | 18,758,566
-40659 | 3 | 19,139,881
-55227 | 3 | 19,104,204
-*Total* | | 113,857,710
-
-The epoch 36 checkpoint was chosen as the best with a win rate of 17.85%.
+## Iteration 3
 
 ------------
 
-### Iteration 4
-
-In order to improve as much as possible in a single iteration, I generated six new sample stores from the best Iteration 3 checkpoint and dropped Iteration 1 data entirely. As mentioned above, emphasizing recent iterations seems to work well for Hearts.
-
-ID | Source iteration | # samples
-:--- | -----: | -----:
-09114 | 2 | 18,646,710
-62925 | 2 | 18,758,566
-40659 | 3 | 19,139,881
-55227 | 3 | 19,104,204
-05159 | 4 | 19,617,316
-17016 | 4 | 19,721,825
-47132 | 4 | 19,781,208
-49068 | 4 | 19,745,488
-62572 | 4 | 19,710,904
-78495 | 4 | 19,608,923
-*Total* | | 193,835,025
-
-The epoch 19 checkpoint was chosen as the best with a win rate of 20.91%.
+## Iteration 4
 
 ------------
 
-### Iteration 5
-
-I generated eight new sample stores from the best Iteration 4 checkpoint and dropped all samples from Iterations 2 and 3. Emphasizing recent iterations again worked well, as did increasing the total number of samples.
-
-ID | Source iteration | # samples
-:--- | -----: | -----:
-05159 | 4 | 19,617,316
-17016 | 4 | 19,721,825
-47132 | 4 | 19,781,208
-49068 | 4 | 19,745,488
-12368 | 5 | 20,964,930
-28876 | 5 | 20,673,410
-31704 | 5 | 20,860,007
-44773 | 5 | 20,771,896
-61123 | 5 | 20,698,962
-66002 | 5 | 20,749,275
-66112 | 5 | 20,708,874
-81928 | 5 | 20,863,836
-*Total* | | 245,157,027
-
-## Game-level training
-
-### Iteration 1
-
-[TBD]
+## Iteration 5
 
 # Footnotes
 
