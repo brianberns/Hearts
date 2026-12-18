@@ -245,11 +245,13 @@ Source iteration | # samples
 
 ## Iteration 3
 
+I generated twelve new sample stores and, retaining the 2:1 ratio, used six stores from the previous iteration. Training ran for 24 epochs, producing a player with a 13.1% win rate vs. Killer. This was not an increase over iteration 2, but Claude's investigation showed that the model was still an improvement.
+
 Source iteration | # samples
 -----: | -----:
-1 | 
-2 | 
-*Total* | 
+2 | 111,527,536
+3 | 232,420,491
+*Total* | 343,948,027
 
 ## Iteration 4
 
