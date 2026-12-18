@@ -233,8 +233,6 @@ Source iteration | # samples
 -----: | -----:
 1 | 227,863,098
 
-------------
-
 ## Iteration 2
 
 I generated ten new sample stores from the best iteration 1 checkpoint and used them with five of the original stores. This was biased towards the newer samples in a 2:1 ratio (on top of the 2:1 iteration-based weighting), rather than following the 1:1 ratio prescribed by Deep CFR. Training ran for 50 epochs, and produced a player with a win rate of 13.3% vs. Killer.
@@ -245,17 +243,37 @@ Source iteration | # samples
 2 | 185,862,246
 *Total* | 280,937,658
 
-------------
-
 ## Iteration 3
 
-------------
+Source iteration | # samples
+-----: | -----:
+1 | 
+2 | 
+*Total* | 
 
 ## Iteration 4
 
-------------
+Source iteration | # samples
+-----: | -----:
+1 | 
+2 | 
+*Total* | 
 
 ## Iteration 5
+
+Source iteration | # samples
+-----: | -----:
+1 | 
+2 | 
+*Total* | 
+
+## Iteration 6
+
+Source iteration | # samples
+-----: | -----:
+1 | 
+2 | 
+*Total* | 
 
 # Footnotes
 
