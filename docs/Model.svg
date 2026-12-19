@@ -12,7 +12,7 @@
     </filter>
   </defs>
 
-  <text x="400" y="40" font-family="Arial, sans-serif" font-size="24" font-weight="bold" text-anchor="middle" fill="#2c3e50">Strategy Network</text>
+  <text x="400" y="40" font-family="Arial, sans-serif" font-size="24" font-weight="bold" text-anchor="middle" fill="#2c3e50">Advantage Network</text>
 
   <rect x="50" y="100" width="150" height="60" rx="8" fill="#e9ecef" stroke="#adb5bd" stroke-width="2" filter="url(#shadow)"/>
   <text x="125" y="130" font-family="Arial" font-size="14" font-weight="bold" text-anchor="middle">Information set</text>
