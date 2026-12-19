@@ -92,9 +92,9 @@ East | 0 | 8⅔
 South | 19 | -16⅔
 *Sum* | *26* | *0*
 
-Note that the sign of the payoff is reversed so that taking more points results in a lower payoff. Taking seven or more points in a (non-shoot) deal results in a negative payoff for that player, because the average number of points taken per player is 26/4 = 6½. Shooting the moon has a payoff of 26 points, regardless of whether points are subtracted from the shooter's score or added to the other players' scores. The other players each receive a payoff of -8⅔, which is one third of -26.
+The sign of the payoff is such that taking more points results in a lower payoff. Taking seven or more points in a (non-shoot) deal results in a negative payoff for that player, because the average number of points taken per player is 26/4 = 6½. Shooting the moon has a payoff of 26 points, regardless of whether points are subtracted from the shooter's score or added to the other players' scores. The other players each receive a payoff of -8⅔, which is one third of -26.
 
-While this deal-level payoff function can produce a very strong player, the current code base no longer uses it.
+Note that this payoff function cannot distinguish between a deal score of 26-0-26-26 and 13-5-4-4 from the first player's point of view. In both cases, the payoff is -8⅔, even though the player's chances of winning the game are much worse in the first scenario because the shooter is much farther in the lead.
 
 ### Game-level payoff
 
