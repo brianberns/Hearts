@@ -98,7 +98,7 @@ Note that this payoff function cannot distinguish between a deal score of 26-0-2
 
 An ideal Hearts payoff function must also take the score of the game into account in order to make the best strategic decisions for winning the game. However, modeling such game-level play depends on an objective that is not explicitly defined by the rules of Hearts. For example, is it better to play conservatively and finish in second place rather than take a risk and possibly finish last? The rule we adopt is to reward one point to the winning player and no points to the other players. This all-or-nothing reward structure encourages the most aggressive play.
 
-However, this single bit of feedback at the end of the game does not provide a very good signal on its own for training a model, because the effect of a choice early in the game on the final outcome of the game is too weak. To work around this problem, I used Claude to create a large number of synthetic game score trajectories from 0-0-0-0 through the end of the game. Based on these data, we defined a function that takes the current game score as input (at a deal boundary) and returns the winning probability of each player at that point. For example, when the game score is 6-33-19-46, the first player has a greater probability of winning than the last player. Using that function, we then defined a game-level payoff function as the difference in winning probability for each player from the beginning of a deal to the end of the deal. For example, if the game score after the next deal is 32-59-45-46, the last player has shot the moon and receives a large positive payoff for that deal while the other players all get negative payoffs. This provides a much more direct training signal while still allowing the sample generator to traverse a single deal at a time.
+However, this single bit of feedback at the end of the game does not provide a very good signal on its own for training a model, because the effect of a choice early in the game on the final outcome of the game is too weak. To work around this problem, I used Claude to play a large number of complete games with the "production" deal-level model and record each player's chance of winning from each game score. From these data we fitted a function that takes the game score at a deal boundary and returns each player's probability of winning. For example, when the game score is 6-33-19-46, the first player has a greater probability of winning than the last player. Using that function, we then defined a game-level payoff function as the difference in winning probability for each player from the beginning of a deal to the end of the deal. For example, if the game score after the next deal is 32-59-45-46, the last player has shot the moon and receives a large positive payoff for that deal while the other players all get negative payoffs. This provides a much more direct training signal while still allowing the sample generator to traverse a single deal at a time.
 
 # Design
 
@@ -225,7 +225,7 @@ The details below are from my second major training run in late 2026, which used
 
 ## Iteration 1
 
-I generated twelve sample stores (based on random play) of about 19 million samples each. Using these, I ran a training iteration for 35 epochs, reaching a win rate of 7.1% against the strong heuristic player based on *Killer Hearts* (in a 1v3 tournament).
+I generated twelve sample stores (based on random play) of about 19 million samples each. Using these, training reached a win rate of 7.1% against the strong heuristic player based on *Killer Hearts* (in a 1v3 tournament) in 32 epochs.
 
 Source iteration | # samples
 -----: | -----:
@@ -233,7 +233,7 @@ Source iteration | # samples
 
 ## Iteration 2
 
-I generated ten new sample stores from the best iteration 1 checkpoint and used them with five of the original stores. This was biased towards the newer samples in a 2:1 ratio (on top of the 2:1 iteration-based weighting), rather than following the 1:1 ratio prescribed by Deep CFR. Training ran for 50 epochs, and produced a player with a win rate of 13.3% vs. Killer.
+I generated ten new sample stores from the best iteration 1 checkpoint and used them with five of the original stores. This was biased towards the newer samples in a 2:1 ratio (on top of the 2:1 iteration-based weighting), rather than following the 1:1 ratio prescribed by Deep CFR. Training produced a player with a win rate of 13.3% vs. Killer and 7.9% vs. the production deal-level model in 34 epochs.
 
 Source iteration | # samples
 -----: | -----:
@@ -243,7 +243,7 @@ Source iteration | # samples
 
 ## Iteration 3
 
-I generated twelve new sample stores and, retaining the 2:1 ratio, used six stores from the previous iteration. Training ran for 24 epochs, producing a player with a 13.1% win rate vs. Killer. This was not an increase over iteration 2, but Claude's investigation showed that the model was still an improvement.
+I generated twelve new sample stores and, retaining the 2:1 ratio, used six stores from the previous iteration. Training produced a player with a 13.1% win rate vs. Killer (no improvement over the previous iteration), but a big jump to 15.1% vs. the production deal-level model in 22 epochs.
 
 Source iteration | # samples
 -----: | -----:
@@ -253,7 +253,7 @@ Source iteration | # samples
 
 ## Iteration 4
 
-Repeating the 2:1 ratio again, I generated twelve new sample stores and used six stores from the previous iteration. Training ran for 29 epochs, producing a player with an 18.6% win rate vs. Killer.
+Repeating the 2:1 ratio again, I generated twelve new sample stores and used six stores from the previous iteration. Training produced a player with an 18.6% win rate vs. Killer and 20.0% vs. the production deal-level model in 27 epochs.
 
 Source iteration | # samples
 -----: | -----:
@@ -263,7 +263,7 @@ Source iteration | # samples
 
 ## Iteration 5
 
-I generated twelve new samples stores again, but using a 2:1 ratio produced a player that forgot the lessons of earlier iterations and over-reacted to recent iterations. This is exactly the situation that Deep CFR was designed to correct, so I re-ran the training with a 1:1 ratio (mostly) of samples from iterations 2-5. This took much longer to run, but produced a much better player, beating Killer 24.0% of the time in 19 epochs.
+I generated twelve new sample stores again, but using a 2:1 ratio of only newer samples produced a player that forgot the lessons of earlier iterations and over-reacted to recent iterations. This is exactly the situation that Deep CFR was designed to correct, so I re-ran the training with all 46 stores from iterations 2-5. This took much longer, but produced a much better player, beating Killer 24.0% of the time and the production deal-level model 23.9% in 19 epochs.
 
 Source iteration | # samples
 -----: | -----:
@@ -275,7 +275,7 @@ Source iteration | # samples
 
 ## Iteration 6
 
-I generated twelve new sample stores and added them to all of the stores used in the previous iteration.
+I generated twelve new sample stores and added them to all of the stores used in the previous iteration. This resulted in a model with a 27.5% win rate vs. Killer and 25.9% vs. the product deal-level model in 18 epochs.
 
 Source iteration | # samples
 -----: | -----:
