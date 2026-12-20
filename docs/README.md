@@ -98,7 +98,7 @@ Note that this payoff function cannot distinguish between a deal score of 26-0-2
 
 An ideal Hearts payoff function must also take the score of the game into account in order to make the best strategic decisions for winning the game. However, modeling such game-level play depends on an objective that is not explicitly defined by the rules of Hearts. For example, is it better to play conservatively and finish in second place rather than take a risk and possibly finish last? The rule we adopt is to reward one point to the winning player and no points to the other players. This all-or-nothing reward structure encourages the most aggressive play.
 
-However, this single bit of feedback at the end of the game does not provide a very good signal on its own for training a model, because the effect of a choice early in the game on the final outcome of the game is too weak. To work around this problem, I used Claude to play a large number of complete games with the "production" deal-level model and record each player's chance of winning from each game score. From these data we fitted a function that takes the game score at a deal boundary and returns each player's probability of winning. For example, when the game score is 6-33-19-46, the first player has a greater probability of winning than the last player. Using that function, we then defined a game-level payoff function as the difference in winning probability for each player from the beginning of a deal to the end of the deal. For example, if the game score after the next deal is 32-59-45-46, the last player has shot the moon and receives a large positive payoff for that deal while the other players all get negative payoffs. This provides a much more direct training signal while still allowing the sample generator to traverse a single deal at a time.
+However, this single bit of feedback at the end of the game does not provide a very good signal on its own for training a model, because the effect of a choice early in the game on the final outcome of the game is too weak. To work around this problem, I used Claude to play a large number of complete games with the production deal-level model. From the results of their deals we computed each player's exact chance of winning from every game score, and fitted a simple function to those chances. For example, when the game score is 6-33-19-46, the first player has a greater probability of winning than the last player. Using that function, we then defined a game-level payoff function as the difference in winning probability for each player from the beginning of a deal to the end of the deal. For example, if the game score after the next deal is 32-59-45-46, the last player has shot the moon and receives a large positive payoff for that deal while the other players all get negative payoffs. This provides a much more direct training signal while still allowing the sample generator to traverse a single deal at a time.
 
 # Design
 
@@ -275,7 +275,7 @@ Source iteration | # samples
 
 ## Iteration 6
 
-I generated twelve new sample stores and added them to all of the stores used in the previous iteration. This resulted in a model with a 27.5% win rate vs. Killer and 25.9% vs. the product deal-level model in 18 epochs.
+I generated twelve new sample stores and added them to all of the stores used in the previous iteration. This resulted in a model with a 27.5% win rate vs. Killer and 25.9% vs. the production deal-level model in 18 epochs.
 
 Source iteration | # samples
 -----: | -----:
