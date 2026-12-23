@@ -288,7 +288,7 @@ Source iteration | # samples
 
 ## Iteration 7
 
-I generated fourteen new sample stores and added them to all of the stores used in the previous iteration. (Seven stores were slightly truncated due to a crash, so I compensated by generating two extra.)
+I generated fourteen new sample stores and added them to all of the stores used in the previous iteration. (Seven stores were slightly truncated due to a crash, so I compensated by generating two extra.) This resulted in a model with a 28.0% win rate vs. Killer and 26.8% vs. the production deal-level model in 18 epochs.
 
 Source iteration | # samples
 -----: | -----:
