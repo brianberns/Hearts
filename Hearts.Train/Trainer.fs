@@ -3,6 +3,7 @@
 open System
 open System.IO
 open System.Diagnostics
+open System.Threading.Tasks
 
 open TorchSharp
 open type torch
@@ -61,8 +62,8 @@ module Trainer =
             subBatch
 
     /// A logical batch of training data that might be too
-    /// large to fit on the GPU or in memory.
-    type private Batch = seq<SubBatch>
+    /// large to fit on the GPU.
+    type private Batch = SubBatch[]
 
     /// Indexes every sample in the given stores, optimized for
     /// space.
@@ -85,6 +86,18 @@ module Trainer =
                     <- struct (int16 iStore, iSample)
         indexPairs
 
+    /// Applies the given function to each item in the background,
+    /// starting each item when the one before it is requested.
+    let private startAhead (f : 'a -> 'b) items =
+        let tasks =
+            seq {
+                for item in items do
+                    Some (Task.Run<'b>(fun () -> f item))
+                None   // so the last task has a successor
+            }
+        Seq.pairwise tasks   // requesting a task starts the next one
+            |> Seq.choose fst
+
     /// Breaks the given samples into randomized batches.
     let private createBatches
         batchSize subBatchSize (indexPairs : ArraySegment<_>)
@@ -97,17 +110,14 @@ module Trainer =
                 |> Seq.chunkBySize subBatchSize                 // e.g. sub-batches of 10,000 rows each
                 |> Seq.chunkBySize (batchSize / subBatchSize)   // e.g. each batch contains 500,000 / 10,000 = 50 sub-batches
 
-            // stream samples
-        seq {
-            for indexPairBatch in indexPairBatches do
-                let stopwatch = Stopwatch.StartNew()
-                let batch : Batch =
-                    seq {
-                        for indexPairSubBatch in indexPairBatch do
-                            SubBatch.read sampleStores indexPairSubBatch
-                    }
-                batch, stopwatch
-        }
+            // stream samples, reading each batch while the previous one trains
+        indexPairBatches
+            |> startAhead
+                (Array.map (SubBatch.read sampleStores))
+            |> Seq.map (fun task ->
+                let stopwatch = Stopwatch.StartNew()   // includes any wait for the batch to be read
+                let batch : Batch = task.Result
+                batch, stopwatch)
 
     /// Mean and total weight of the given (value, weight) pairs.
     let private weightedMean pairs =
