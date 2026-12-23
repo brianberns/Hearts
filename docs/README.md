@@ -286,6 +286,20 @@ Source iteration | # samples
 6 | 245,516,618
 *Total* | 1,153,190,368
 
+## Iteration 7
+
+I generated fourteen new sample stores and added them to all of the stores used in the previous iteration. (Seven stores were slightly truncated due to a crash, so I compensated by generating two extra.)
+
+Source iteration | # samples
+-----: | -----:
+2 | 185,862,246
+3 | 232,420,491
+4 | 245,184,192
+5 | 244,206,821
+6 | 245,516,618
+7 | 277,882,208
+*Total* | 1,431,072,576
+
 # Footnotes
 
 [^1]: I think "hidden information" would have been a better name for these types of games. "Incomplete information" might have also been a good name, but that actually means something [completely different](https://web.stanford.edu/~jdlevin/Econ%20203/Bayesian.pdf). Game theory is confusing sometimes.
