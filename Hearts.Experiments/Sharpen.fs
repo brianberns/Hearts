@@ -27,18 +27,25 @@ open Hearts.Model
 module Sharpen =
 
     /// Groups legal plays into classes of equivalent cards: same suit, with every card ranked between
-    /// them worth the same points and not possibly in an opponent's hand. Answers each class's indexes
-    /// among the legal actions, lowest card first. When passing, each card is its own class.
+    /// them worth the same points, not possibly in an opponent's hand and not winning the current trick
+    /// (the last was missed by a4830da's player, which took a card that ducks and one that wins for equals).
+    /// Answers each class's indexes among the legal actions, lowest card first. When passing, each card is
+    /// its own class.
     let private classes (infoSet : InformationSet) =
         let isOutstanding card =
             infoSet.Deal.UnplayedCards.Contains(card)
                 && not (infoSet.Hand.Contains(card))
+        let winningCardOpt =
+            infoSet.Deal.CurrentTrickOpt
+                |> Option.bind _.HighPlayOpt
+                |> Option.map snd
         let isRun (low : Card) (high : Card) =
             [ int low.Rank .. int high.Rank ]
                 |> Seq.forall (fun r ->
                     let card = Card(enum<Rank> r, low.Suit)
                     Card.pointValue card = Card.pointValue low
-                        && not (isOutstanding card))
+                        && not (isOutstanding card)
+                        && Some card <> winningCardOpt)
         let sorted =
             infoSet.LegalActions
                 |> Array.indexed
