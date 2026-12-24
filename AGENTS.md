@@ -183,6 +183,15 @@ Players and tournaments:
 - `fromscore <model> <seed> <games> <score> <score> <score> <score>` plays whole games from the given
   score with the model in every seat, and reports each seat's chance of winning: an empirical W.
 - `duel`, `dealdiag` and `scorediag` take `killer` for Killer Hearts V8 in place of a model.
+- `sharpen <challenger> <champion> <seed> <games> [variation ...]` compares ways to choose an action from the
+  challenger's strategy, for passes and plays together or apart (`<pass rule>/<play rule>`; the rules are listed
+  in `Sharpen.fs`), each against three champions that sample. Run 2026-12-24 (i007-e018, seed 20261224, 20,000
+  games each, ±0.006): sampling scored 0.2768 against Killer and 0.2630 against production, and the most likely
+  card (`argmax`, for both or either), `power=2` and `power=4` were all within the noise of that, as was `cut=0.1`
+  against Killer. Only `class`, the deterministic player removed in 2463804, was worse: 0.2652 and 0.2458. It
+  differs from `argmax` only in plays, where it takes the class of equivalent cards with the largest total
+  probability. The likely reason is that a total counts a class once for each of its cards; `classmean`,
+  `classmix` and `samplemean`, which use the average, test that.
 - `tune <seed> <games> [variation ...]` compares variations of Killer Hearts V8 (`Tune.variations`)
   against three V8. Confirm a winner on a fresh seed before adopting it.
 

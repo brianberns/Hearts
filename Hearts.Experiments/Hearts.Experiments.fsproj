@@ -12,6 +12,7 @@
     <Compile Include="Tune.fs" />
     <Compile Include="Legacy.fs" />
     <Compile Include="Duel.fs" />
+    <Compile Include="Sharpen.fs" />
     <Compile Include="DealDiag.fs" />
     <Compile Include="FromScore.fs" />
     <Compile Include="ScoreDiag.fs" />
