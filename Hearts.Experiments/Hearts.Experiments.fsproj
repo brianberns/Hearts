@@ -22,6 +22,7 @@
     <Compile Include="PackCheck.fs" />
     <Compile Include="FitCheck.fs" />
     <Compile Include="ScaleCheck.fs" />
+    <Compile Include="TrainRun.fs" />
     <Compile Include="Lambda.fs" />
     <Compile Include="EncodeFill.fs" />
     <Compile Include="InferProf.fs" />

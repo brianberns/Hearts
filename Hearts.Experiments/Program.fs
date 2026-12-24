@@ -38,6 +38,9 @@
 ///        folders separated by ";")
 ///    scalecheck <store folder> <samples> <epochs> <scale> ...
 ///        trains a fresh network on the GPU with the regrets multiplied by each scale
+///    trainrun <store root> <champion> <output folder> <seed> [key=value ...]
+///        a repeatable training run on the GPU, then a duel against the champion (settings: data=2:5,3:6,...
+///        for stores per iteration, samples, epochs, batch, lr, decay=none|cosine, dropout, hidden, layers, games)
 ///    inferprof <deals>
 ///        checks the encoding, packing and EncodeFill prototype, and their cost per info set, without a model
 ///    genidle <model> <batches> [current | fill] [pipelined | serial]
@@ -69,10 +72,11 @@ let main argv =
         | [| "packcheck"; folder; samples |] -> PackCheck.run folder (int samples); 0
         | args when args.Length >= 4 && args[0] = "fitcheck" -> FitCheck.run args[1] (int args[2]) args[3..]; 0
         | args when args.Length >= 5 && args[0] = "scalecheck" -> ScaleCheck.run args[1] (int args[2]) (int args[3]) (args[4..] |> Array.map float32); 0
+        | args when args.Length >= 5 && args[0] = "trainrun" -> TrainRun.run args[1] args[2] args[3] (int args[4]) args[5..]; 0
         | [| "inferprof"; deals |] -> InferProf.run (int deals); 0
         | [| "stress"; model; seconds; threads; variant |] -> Stress.run model (int seconds) (int threads) variant; 0
         | [| "genidle"; model; batches |] -> GenIdle.run model (int batches) "current" "pipelined"; 0
         | [| "genidle"; model; batches; encoder; inference |] -> GenIdle.run model (int batches) encoder inference; 0
         | _ ->
-            eprintfn "usage: Hearts.Experiments bench <model> <games> [torch threads] | benchmark <model> <seed> <games> | duel <challenger> <champion> <seed> <games> | dealdiag <challenger> <champion> <seed> <deals> | scorediag <actor> <champion> <seed> <deals> | fromscore <model> <seed> <games> <score> <score> <score> <score> | tune <seed> <games> [variation ...] | wdata <model> <seed> <games> <output.csv> | wexact <data.csv> <gamescore | empirical> [output.bin] | wcurve <data.csv> <table.bin> <steps> [form ...] | lambda <seed> <games> | packcheck <store folder> <samples> | fitcheck <stores> <samples> <model> ... | scalecheck <store folder> <samples> <epochs> <scale> ... | inferprof <deals> | genidle <model> <batches> [current | fill] [pipelined | serial] | stress <model> <seconds> <threads> <variant>"
+            eprintfn "usage: Hearts.Experiments bench <model> <games> [torch threads] | benchmark <model> <seed> <games> | duel <challenger> <champion> <seed> <games> | dealdiag <challenger> <champion> <seed> <deals> | scorediag <actor> <champion> <seed> <deals> | fromscore <model> <seed> <games> <score> <score> <score> <score> | tune <seed> <games> [variation ...] | wdata <model> <seed> <games> <output.csv> | wexact <data.csv> <gamescore | empirical> [output.bin] | wcurve <data.csv> <table.bin> <steps> [form ...] | lambda <seed> <games> | packcheck <store folder> <samples> | fitcheck <stores> <samples> <model> ... | scalecheck <store folder> <samples> <epochs> <scale> ... | trainrun <store root> <champion> <output folder> <seed> [key=value ...] | inferprof <deals> | genidle <model> <batches> [current | fill] [pipelined | serial] | stress <model> <seconds> <threads> <variant>"
             1

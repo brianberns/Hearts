@@ -239,6 +239,16 @@ Training:
   regrets (RMS about 0.024 per output) are too small for the trainer's settings, and ×100 fixes it, as
   Hearts.Train now does. Late-game samples dominate the loss: leaders at 80–99 are 20% of samples, 49% of MSE.
   Rerun it if the payoff's scale changes, as a blended payoff would change it.
+- `trainrun <store root> <champion> <output folder> <seed> [key=value ...]` is a repeatable training run, for
+  finding what limits training. It copies Hearts.Train's loss, weights, batches and read-ahead (so mirror
+  changes there), with a fixed seed, the same holdout for every run on the same stores, and a fixed number of
+  epochs, then duels the last checkpoint against the champion (40,000 games, seed 20261206). By default it
+  trains on half the stores of iteration 5's take 3 (5 + 6 + 6 + 6 from iterations 2-5, about 450 million
+  samples) for 8 epochs with Hearts.Train's settings: about 4 hours at 2.0 s a batch (measured over 30
+  batches, 2026-12-23). The same seed gives a byte-identical model (checked on small runs). That needs
+  `torch.cuda.manual_seed_all` once the model is on the GPU: `torch.manual_seed` alone left dropout unseeded.
+  "Fit" loss is on training samples with dropout off: near the holdout loss means underfitting, well below it
+  means overfitting. Runs go in `Artifacts\TrainRuns` (ignored by git).
 
 Sample generation:
 
