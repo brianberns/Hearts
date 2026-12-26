@@ -79,10 +79,10 @@ module Legacy =
                 |> Array.get infoSet.LegalActions
         { Act = act }
 
-    /// The input size of the model in the given TorchSharp checkpoint: the second dimension of its
-    /// first layer's weights. (The file holds a count of tensors, then each tensor's name, element type,
+    /// The input size, hidden size and number of hidden layers of the model in the given TorchSharp
+    /// checkpoint, from the shapes of its layers' weights. (The file holds a count of tensors, then each tensor's name, element type,
     /// shape and values, with every integer in LEB128.)
-    let inputSizeOf (path : string) =
+    let sizesOf (path : string) =
         use reader = new BinaryReader(File.OpenRead path)
         let rec leb128 shift acc =
             let b = reader.ReadByte()
@@ -90,15 +90,21 @@ module Legacy =
             if b &&& 0x80uy = 0uy then acc else leb128 (shift + 7) acc
         let read () = leb128 0 0L
         let numTensors = read ()
-        let rec find i =
-            if i = numTensors then failwith $"{path} has no sequential.0.weight"
-            else
-                let name = String(reader.ReadChars(int (read ())))
-                let elementType = read ()
-                let shape = Array.init (int (read ())) (fun _ -> read ())
-                if name = "sequential.0.weight" then int shape[1]
-                else
+        let weightShapes =
+            [|
+                for _ in 1L .. numTensors do
+                    let name = String(reader.ReadChars(int (read ())))
+                    let elementType = read ()
+                    let shape = Array.init (int (read ())) (fun _ -> read ())
                     let elementSize = match elementType with 6L -> 4L | 11L -> 1L | _ -> failwith $"element type {elementType}"
                     reader.BaseStream.Seek(elementSize * Array.fold (*) 1L shape, SeekOrigin.Current) |> ignore
-                    find (i + 1L)
-        find 0L
+                    if name.EndsWith ".weight" then name, shape
+            |]
+        match Array.tryFind (fst >> (=) "sequential.0.weight") weightShapes with
+            | Some (_, shape) -> int shape[1], int shape[0], weightShapes.Length - 2   // less the input and output layers
+            | None -> failwith $"{path} has no sequential.0.weight"
+
+    /// The input size of the model in the given checkpoint.
+    let inputSizeOf path =
+        let inputSize, _, _ = sizesOf path
+        inputSize

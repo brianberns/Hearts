@@ -20,12 +20,12 @@ module Duel =
         if String.Equals(path, "killer", StringComparison.OrdinalIgnoreCase) then
             "Killer Hearts V8", (fun (_ : uint64) -> Killer.player), { new IDisposable with member _.Dispose() = () }
         else
-        let inputSize = Legacy.inputSizeOf path
+        let inputSize, hiddenSize, numHiddenLayers = Legacy.sizesOf path
         if inputSize = Legacy.inputSize then
             let model = Legacy.load path
             "540-flag encoding", Legacy.createPlayerSeeded model, (model :> IDisposable)
         elif inputSize = Model.inputSize then
-            let model = Players.loadModel path
+            let model = AdvantageModel.load hiddenSize numHiddenLayers TorchSharp.torch.CPU path
             if model.IsGameLevel then
                 "game-level", Strategy.createPlayerSeeded model, (model :> IDisposable)
             else

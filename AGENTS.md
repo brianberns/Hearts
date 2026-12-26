@@ -183,6 +183,16 @@ Players and tournaments:
 - `fromscore <model> <seed> <games> <score> <score> <score> <score>` plays whole games from the given
   score with the model in every seat, and reports each seat's chance of winning: an empirical W.
 - `duel`, `dealdiag` and `scorediag` take `killer` for Killer Hearts V8 in place of a model.
+- `sharpen <challenger> <champion> <seed> <games> [variation ...]` compares ways to choose an action from the
+  challenger's strategy, for passes and plays together or apart (`<pass rule>/<play rule>`; the rules are listed
+  in `Sharpen.fs`), each against three champions that sample. Run 2026-12-24 (i007-e018, seed 20261224, 20,000
+  games each, ±0.006): sampling scored 0.2768 against Killer and 0.2630 against production, and nothing beat it
+  by more than the noise: not the most likely card (`argmax`, for both or either), `power=2`, `power=4` or
+  `cut=0.1` (Killer only), nor the rules that group equivalent cards (`class` 0.2736 and 0.2694, `classmean`
+  0.2785 and 0.2641, `classmix` 0.2742 and 0.2668, `samplemean` 0.2801 and 0.2661). The deterministic player
+  removed in 2463804 lost (`class` then scored 0.2652 and 0.2458) because it grouped cards wrongly: a card played
+  to the current trick has left `UnplayedCards`, so holding the 5 and 7 with the 6 winning the trick, it took them
+  for equals and ducked. Any grouping of equivalent cards must also split at the card winning the current trick.
 - `tune <seed> <games> [variation ...]` compares variations of Killer Hearts V8 (`Tune.variations`)
   against three V8. Confirm a winner on a fresh seed before adopting it.
 
@@ -239,6 +249,16 @@ Training:
   regrets (RMS about 0.024 per output) are too small for the trainer's settings, and ×100 fixes it, as
   Hearts.Train now does. Late-game samples dominate the loss: leaders at 80–99 are 20% of samples, 49% of MSE.
   Rerun it if the payoff's scale changes, as a blended payoff would change it.
+- `trainrun <store root> <champion> <output folder> <seed> [key=value ...]` is a repeatable training run, for
+  finding what limits training. It copies Hearts.Train's loss, weights, batches and read-ahead (so mirror
+  changes there), with a fixed seed, the same holdout for every run on the same stores, and a fixed number of
+  epochs, then duels the last checkpoint against the champion (40,000 games, seed 20261206). By default it
+  trains on half the stores of iteration 5's take 3 (5 + 6 + 6 + 6 from iterations 2-5, about 450 million
+  samples) for 8 epochs with Hearts.Train's settings: about 4 hours at 2.0 s a batch (measured over 30
+  batches, 2026-12-23). The same seed gives a byte-identical model (checked on small runs). That needs
+  `torch.cuda.manual_seed_all` once the model is on the GPU: `torch.manual_seed` alone left dropout unseeded.
+  "Fit" loss is on training samples with dropout off: near the holdout loss means underfitting, well below it
+  means overfitting. Runs go in `Artifacts\TrainRuns` (ignored by git).
 
 Sample generation:
 
