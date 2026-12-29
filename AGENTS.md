@@ -182,7 +182,15 @@ Players and tournaments:
   (production) gives exactly zero differences.
 - `fromscore <model> <seed> <games> <score> <score> <score> <score>` plays whole games from the given
   score with the model in every seat, and reports each seat's chance of winning: an empirical W.
-- `duel`, `dealdiag` and `scorediag` take `killer` for Killer Hearts V8 in place of a model.
+- `switch <behind | highest> <threshold> <low model> <high model> <champion> <seed> <games>` plays a challenger
+  that uses the low model while its points behind the lowest score (or the highest score) are below the
+  threshold and the high model otherwise, to find where the difference between two models comes from. Run
+  2026-12-29 on `trainrun`'s models without and with payoff rescaling (dropout 0.1, epoch 8, against production,
+  seed 20261206, 40,000 games each, ±0.004), which scored 0.1985 and 0.2158 alone: using the rescaled model only
+  when more than 40 behind scored 0.2013, only when 40 or less behind 0.2100, only with the highest score under
+  50 0.2080, and only with it at 50 or more 0.2075. So most of the gain from rescaling comes from positions
+  still in contention, about evenly early and late in the game, and little from playing better far behind.
+- `duel`, `switch`, `dealdiag` and `scorediag` take `killer` for Killer Hearts V8 in place of a model.
 - `sharpen <challenger> <champion> <seed> <games> [variation ...]` compares ways to choose an action from the
   challenger's strategy, for passes and plays together or apart (`<pass rule>/<play rule>`; the rules are listed
   in `Sharpen.fs`), each against three champions that sample. Run 2026-12-24 (i007-e018, seed 20261224, 20,000

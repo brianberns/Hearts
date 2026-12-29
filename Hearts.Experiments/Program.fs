@@ -10,6 +10,8 @@
 ///        the benchmark for model training: the model vs three Killer Hearts V8
 ///    duel <challenger> <champion> <seed> <games>
 ///        one model vs three of another, either of which may be the production model (540-flag encoding)
+///    switch <behind | highest> <threshold> <low model> <high model> <champion> <seed> <games>
+///        a player that uses one model below a game-score threshold and another from it up, vs three champions
 ///    sharpen <challenger> <champion> <seed> <games> [variation ...]
 ///        ways to choose from the challenger's strategy less randomly than by sampling it (see Sharpen), for
 ///        passes and plays, each vs three champions that sample
@@ -67,6 +69,7 @@ let main argv =
         | [| "bench"; model; games; threads |] -> Bench.run model (int games) (Some (int threads)); 0
         | [| "benchmark"; model; seed; games |] -> Benchmark.run model (int seed) (int games); 0
         | [| "duel"; challenger; champion; seed; games |] -> Duel.run challenger champion (int seed) (int games); 0
+        | [| "switch"; measure; threshold; low; high; champion; seed; games |] -> Switch.run measure (int threshold) low high champion (int seed) (int games); 0
         | args when args.Length >= 5 && args[0] = "sharpen" -> Sharpen.run args[1] args[2] (int args[3]) (int args[4]) args[5..]; 0
         | [| "dealdiag"; challenger; champion; seed; deals |] -> DealDiag.run challenger champion (int seed) (int deals); 0
         | [| "scorediag"; actor; champion; seed; deals |] -> ScoreDiag.run actor champion (int seed) (int deals); 0
@@ -87,5 +90,5 @@ let main argv =
         | [| "genidle"; model; batches |] -> GenIdle.run model (int batches) "current" "pipelined"; 0
         | [| "genidle"; model; batches; encoder; inference |] -> GenIdle.run model (int batches) encoder inference; 0
         | _ ->
-            eprintfn "usage: Hearts.Experiments bench <model> <games> [torch threads] | benchmark <model> <seed> <games> | duel <challenger> <champion> <seed> <games> | sharpen <challenger> <champion> <seed> <games> [variation ...] | dealdiag <challenger> <champion> <seed> <deals> | scorediag <actor> <champion> <seed> <deals> | fromscore <model> <seed> <games> <score> <score> <score> <score> | tune <seed> <games> [variation ...] | wdata <model> <seed> <games> <output.csv> | wexact <data.csv> <gamescore | empirical> [output.bin] | wcurve <data.csv> <table.bin> <steps> [form ...] | lambda <seed> <games> | packcheck <store folder> <samples> | fitcheck <stores> <samples> <model> ... | scalecheck <store folder> <samples> <epochs> <scale> ... | signalcheck <stores> <samples> [raw:]<model> ... | trainrun <store root> <champion> <output folder> <seed> [key=value ...] | inferprof <deals> | genidle <model> <batches> [current | fill] [pipelined | serial] | stress <model> <seconds> <threads> <variant>"
+            eprintfn "usage: Hearts.Experiments bench <model> <games> [torch threads] | benchmark <model> <seed> <games> | duel <challenger> <champion> <seed> <games> | switch <behind | highest> <threshold> <low model> <high model> <champion> <seed> <games> | sharpen <challenger> <champion> <seed> <games> [variation ...] | dealdiag <challenger> <champion> <seed> <deals> | scorediag <actor> <champion> <seed> <deals> | fromscore <model> <seed> <games> <score> <score> <score> <score> | tune <seed> <games> [variation ...] | wdata <model> <seed> <games> <output.csv> | wexact <data.csv> <gamescore | empirical> [output.bin] | wcurve <data.csv> <table.bin> <steps> [form ...] | lambda <seed> <games> | packcheck <store folder> <samples> | fitcheck <stores> <samples> <model> ... | scalecheck <store folder> <samples> <epochs> <scale> ... | signalcheck <stores> <samples> [raw:]<model> ... | trainrun <store root> <champion> <output folder> <seed> [key=value ...] | inferprof <deals> | genidle <model> <batches> [current | fill] [pipelined | serial] | stress <model> <seconds> <threads> <variant>"
             1
