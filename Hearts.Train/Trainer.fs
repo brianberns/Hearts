@@ -41,6 +41,7 @@ module Trainer =
 
         /// Reads the given samples into a sub-batch.
         let read
+            settings
             (sampleStores : AdvantageSampleStoreGroup)
             (indexPairs : _[]) =
             let n = indexPairs.Length
@@ -57,6 +58,9 @@ module Trainer =
                     let store = sampleStores[int iStore]
                     AdvantageSampleStore.readPacked (int64 iSample)
                         subBatch.Encodings subBatch.Regrets iRow store
+                    if settings.GameLevelPayoff then
+                        PayoffScale.rescale
+                            subBatch.Encodings subBatch.Regrets iRow
                     subBatch.Weights[iRow] <-
                         sqrt (float32 store.Iteration))   // MSE loss will square this, resulting in linear weight
             subBatch
@@ -100,8 +104,11 @@ module Trainer =
 
     /// Breaks the given samples into randomized batches.
     let private createBatches
-        batchSize subBatchSize (indexPairs : ArraySegment<_>)
+        settings (indexPairs : ArraySegment<_>)
         (sampleStores : AdvantageSampleStoreGroup) =
+
+        let batchSize = settings.TrainingBatchSize
+        let subBatchSize = settings.TrainingSubBatchSize
 
             // randomize index pairs into batches and sub-batches
         let indexPairBatches =
@@ -113,7 +120,7 @@ module Trainer =
             // stream samples, reading each batch while the previous one trains
         indexPairBatches
             |> startAhead
-                (Array.map (SubBatch.read sampleStores))
+                (Array.map (SubBatch.read settings sampleStores))
             |> Seq.map (fun task ->
                 let stopwatch = Stopwatch.StartNew()   // includes any wait for the batch to be read
                 let batch : Batch = task.Result
@@ -288,7 +295,7 @@ module Trainer =
         let holdoutSubBatches =
             holdoutPairs
                 |> Array.chunkBySize settings.TrainingSubBatchSize
-                |> Array.map (SubBatch.read sampleStores)
+                |> Array.map (SubBatch.read settings sampleStores)
 
             // train model
         use optimizer =
@@ -302,8 +309,7 @@ module Trainer =
                 // reshuffle samples for each epoch
             let batches =
                 createBatches
-                    settings.TrainingBatchSize
-                    settings.TrainingSubBatchSize
+                    settings
                     trainingPairs
                     sampleStores
 

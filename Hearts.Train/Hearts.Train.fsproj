@@ -7,11 +7,13 @@
 
   <ItemGroup>
     <Compile Include="Settings.fs" />
+    <Compile Include="PayoffScale.fs" />
     <Compile Include="Trainer.fs" />
     <Compile Include="Program.fs" />
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\Hearts.Generate\Hearts.Generate.fsproj" />
     <ProjectReference Include="..\Hearts.Heuristic\Hearts.Heuristic.fsproj" />
     <ProjectReference Include="..\Hearts.Learn\Hearts.Learn.fsproj" />
     <ProjectReference Include="..\Performance\Performance.fsproj" />
