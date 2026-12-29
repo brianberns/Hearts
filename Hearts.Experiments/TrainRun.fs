@@ -39,6 +39,11 @@ module TrainRun =
             Dropout : float
             HiddenSize : int
             HiddenLayers : int
+
+            /// Power of the payoff's typical size, at the sample's game score, to divide regrets by: 1 makes
+            /// them the same size at every score, as Hearts.Train does, and 0 trains on them as they are.
+            Rescale : float
+
             DuelGames : int
         }
 
@@ -51,9 +56,10 @@ module TrainRun =
             BatchSize = 500_000
             LearningRate = 1e-3
             CosineDecay = false
-            Dropout = 0.3
+            Dropout = 0.1
             HiddenSize = AdvantageModel.standardHiddenSize
             HiddenLayers = 4
+            Rescale = 1.0
             DuelGames = 40_000
         }
 
@@ -77,6 +83,7 @@ module TrainRun =
             | [| "dropout"; value |] -> { config with Dropout = float value }
             | [| "hidden"; value |] -> { config with HiddenSize = int value }
             | [| "layers"; value |] -> { config with HiddenLayers = int value }
+            | [| "rescale"; value |] -> { config with Rescale = float value }
             | [| "games"; value |] -> { config with DuelGames = int value }
             | _ -> failwith $"unknown setting: {arg}"
 
@@ -98,7 +105,7 @@ module TrainRun =
         }
         member this.Length = this.Weights.Length
 
-    let private read (stores : AdvantageSampleStore[]) (pairs : struct (int16 * int)[]) =
+    let private read rescale (stores : AdvantageSampleStore[]) (pairs : struct (int16 * int)[]) =
         let subBatch =
             {
                 Encodings = Array.zeroCreate (pairs.Length * Encoding.packedSize)
@@ -109,6 +116,13 @@ module TrainRun =
             |> Array.Parallel.iteri (fun iRow (struct (iStore, iSample)) ->
                 let store = stores[int iStore]
                 AdvantageSampleStore.readPacked (int64 iSample) subBatch.Encodings subBatch.Regrets iRow store
+                if rescale <> 0.0 then
+                    let factor =
+                        PayoffScale.readGameScores subBatch.Encodings iRow
+                            |> PayoffScale.getFactor rescale
+                            |> float32
+                    for i in iRow * Model.outputSize .. (iRow + 1) * Model.outputSize - 1 do
+                        subBatch.Regrets[i] <- subBatch.Regrets[i] * factor
                 subBatch.Weights[iRow] <- sqrt (float32 store.Iteration))   // squared by the MSE
         subBatch
 
@@ -228,7 +242,7 @@ module TrainRun =
                 |> Array.groupBy (fun (struct (iStore, _)) -> stores[int iStore].Iteration)
                 |> Array.sortBy fst
                 |> Array.map (fun (iteration, pairs) ->
-                    iteration, pairs |> Array.chunkBySize subBatchSize |> Array.map (read stores))
+                    iteration, pairs |> Array.chunkBySize subBatchSize |> Array.map (read config.Rescale stores))
         let holdout = readGroups pairs[.. nHoldout - 1]
         let fitCheck = readGroups (training.Slice(0, min maxFitCheck nTrain).ToArray())
         let batchesPerEpoch = (nTrain + config.BatchSize - 1) / config.BatchSize
@@ -264,7 +278,7 @@ module TrainRun =
                 training
                     |> Seq.chunkBySize subBatchSize
                     |> Seq.chunkBySize (config.BatchSize / subBatchSize)
-                    |> startAhead (Array.map (read stores))
+                    |> startAhead (Array.map (read config.Rescale stores))
             let trainingLoss =
                 [|
                     for iBatch, task in Seq.indexed batches do

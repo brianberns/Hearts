@@ -43,7 +43,8 @@
 ///        trains a fresh network on the GPU with the regrets multiplied by each scale
 ///    trainrun <store root> <champion> <output folder> <seed> [key=value ...]
 ///        a repeatable training run on the GPU, then a duel against the champion (settings: data=2:5,3:6,...
-///        for stores per iteration, samples, epochs, batch, lr, decay=none|cosine, dropout, hidden, layers, games)
+///        for stores per iteration, samples, epochs, batch, lr, decay=none|cosine, dropout, hidden, layers,
+///        rescale, games)
 ///    inferprof <deals>
 ///        checks the encoding, packing and EncodeFill prototype, and their cost per info set, without a model
 ///    genidle <model> <batches> [current | fill] [pipelined | serial]

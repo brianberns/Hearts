@@ -259,6 +259,14 @@ Training:
   `torch.cuda.manual_seed_all` once the model is on the GPU: `torch.manual_seed` alone left dropout unseeded.
   "Fit" loss is on training samples with dropout off: near the holdout loss means underfitting, well below it
   means overfitting. Runs go in `Artifacts\TrainRuns` (ignored by git).
+  `rescale=1`, the default, divides each regret by how much the seat's win chance typically changes over a deal
+  at that game score (`PayoffScale`, as Hearts.Train does since 3f48390), and `rescale=0` doesn't. The divisor
+  is the same for every action at an information set, so regret matching is unaffected. Without it, seats more
+  than 40 points behind are 11% of samples but 0.3% of the loss, and models give up there: the champion
+  (i007 retrained at dropout 0.1, e014) in the seat at 94 (others at 1, 26 and 9) got through the next deal under 100
+  35% of the time, and 72% when told the score was 0-0-0-0. Run 2026-12-28 (seed 1, dropout 0.1, 40,000 games,
+  against production): 0.2158 at epoch 8 against 0.1985 without rescaling, and 0.2056 against 0.1777 at epoch 5.
+  From 94 the rescaled model shot the moon 5.8% of the time against 1.8%. Losses aren't comparable between scales.
 
 Sample generation:
 
