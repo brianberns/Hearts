@@ -249,6 +249,14 @@ Training:
   regrets (RMS about 0.024 per output) are too small for the trainer's settings, and ×100 fixes it, as
   Hearts.Train now does. Late-game samples dominate the loss: leaders at 80–99 are 20% of samples, 49% of MSE.
   Rerun it if the payoff's scale changes, as a blended payoff would change it.
+- `signalcheck <stores> <samples> [raw:]<model> ...` looks for kinds of positions in which a game-level model has
+  learned nothing: how well its advantages match the rescaled regrets of stored samples, and how much better its
+  choice does than a random legal one (the gain), by distance behind the leader, phase of the deal and prospects for
+  a moon. Use stores that the models weren't trained on; `raw:` marks a model trained without rescaling. Run
+  2026-12-28 (the 8-epoch scenario without and with rescaling, 800,000 samples from iterations 6 and 7): without
+  it the gain faded from 0.79 for the leader to 0.43 at 41-60 behind, 0.21 at 61-80 and 0.00 beyond 80; with it,
+  0.81, 0.59, 0.44 and 0.30. The rescaled model's correlation with the regrets rises through the deal (0.06 at
+  trick 1, 0.63 at tricks 12-13), so the signal doesn't fade within a deal, and a scale set once per deal is enough.
 - `trainrun <store root> <champion> <output folder> <seed> [key=value ...]` is a repeatable training run, for
   finding what limits training. It copies Hearts.Train's loss, weights, batches and read-ahead (so mirror
   changes there), with a fixed seed, the same holdout for every run on the same stores, and a fixed number of
