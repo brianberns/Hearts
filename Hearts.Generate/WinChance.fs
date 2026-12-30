@@ -11,7 +11,7 @@ open Hearts
 module WinChance =
 
     /// Closed form's constants, from wcurve.
-    let private a, b, c = 0.5423, 13.8896, 0.5307
+    let private a, b, c = 0.4976, 15.2190, 0.5363
 
     /// Closed form: a softmax of -a s / (b + D)^c, where D is how
     /// far the leader is from 100. Adds weight times it to acc.
