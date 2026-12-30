@@ -36,7 +36,7 @@ module Program =
     /// iteration whose samples are generated next, less one.
     let private parse (argv : _[]) =
         match argv with
-            | [||] -> false, None, 0   // assume deal-level payoff by default
+            | [||] -> true, None, 0   // assume game-level payoff by default
             | [| ("Game" | "Deal") as level |] ->
                 parseLevel level, None, 0
             | [| modelPath |] ->
