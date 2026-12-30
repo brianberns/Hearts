@@ -4,9 +4,8 @@ open Hearts
 
 /// Each seat's chance of winning the game from the start of a
 /// deal, given the game score: the next deal's outcomes exactly
-/// (GameScore's deal model), then a closed form fitted to the
-/// exact W by Hearts.Experiments' wcurve. Validation loss on the
-/// i005 games 1.03800 (exact W 1.03765, wfit's network 1.0397).
+/// (GameScore's deal model), then a closed form fitted directly
+/// to the winners of 100,000 champion self-play games.
 /// Written by Claude.
 module WinChance =
 
