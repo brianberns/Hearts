@@ -5,11 +5,11 @@ open Hearts
 /// Each seat's chance of winning the game from the start of a
 /// deal, given the game score: the next deal's outcomes exactly
 /// (GameScore's deal model), then a closed form fitted directly
-/// to the winners of 100,000 champion self-play games.
-/// Written by Claude.
+/// to the winners of 100,000 champion self-play games. Written
+/// by Claude.
 module WinChance =
 
-    /// Closed form's constants, from wcurve.
+    /// Closed form's constants.
     let private a, b, c = 0.4976, 15.2190, 0.5363
 
     /// Closed form: a softmax of -a s / (b + D)^c, where D is how
