@@ -101,18 +101,29 @@ module Traverse =
                 getWinChances game.Score
             else Array.empty   // not used
 
+            // each player's payoff scale for the deal
+        let payoffFactors =
+            if settings.GameLevelPayoff then
+                PayoffScale.getFactors
+                    settings getWinChances game.Score
+            else Array.empty   // not used
+
         /// Computes player payoffs for the given game's deal, if
         /// they are inevitable. Game-level payoff is the change
         /// in a player's chance of winning the game, from the game
-        /// score before the deal to the game score after it.
-        /// Payoffs sum to zero.
+        /// score before the deal to the game score after it,
+        /// scaled separately for each player, so payoffs don't
+        /// sum to zero.
         let tryGetGamePayoff game =
             option {
                 let! game =
                     Game.tryUpdateScore
                         settings.Rules.MoonShotScoring game
                 let afterProbs = getWinChances game.Score
-                return Array.map2 (-) afterProbs beforeProbs
+                return
+                    Array.map3 (fun after before factor ->
+                        (after - before) * factor)
+                        afterProbs beforeProbs payoffFactors
             }
 
         /// Game- or deal-level payoffs.

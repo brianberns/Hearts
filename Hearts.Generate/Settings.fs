@@ -33,6 +33,18 @@ type Settings =
         /// Whether to generate game- or deal-level payoffs.
         GameLevelPayoff : bool
 
+        /// Absolute scaling factor for game-level payoffs. This is
+        /// used to bring them into the same range as deal-level payoffs,
+        /// which suits the trainer's hyperparameters.
+        AbsolutePayoffScale : float
+
+        /// Relative scaling factor for game-level payoffs. When set
+        /// to 1.0, this makes makes each deal equally important for
+        /// each player, regardless of score, so the model learns from
+        /// every deal instead of mostly from the high-stakes ones.
+        /// Set to 0.0 to disable, or any value in between.
+        RelativePayoffScale : float
+
         /// Input and output size of a hidden layer within the neural
         /// network.
         HiddenSize : int
@@ -68,6 +80,8 @@ module Settings =
             InferenceBatchSize = 25_000
             SampleBranchRate = 0.23
             GameLevelPayoff = isGameLevel
+            AbsolutePayoffScale = 100.0
+            RelativePayoffScale = 1.0
             HiddenSize = AdvantageModel.standardHiddenSize
             NumHiddenLayers = 4
             Device = torch.CUDA
@@ -94,6 +108,12 @@ module Settings =
         writer.add_text(
             $"settings/GameLevelPayoff",
             string settings.GameLevelPayoff, 0)
+        writer.add_text(
+            $"settings/AbsolutePayoffScale",
+            string settings.AbsolutePayoffScale, 0)
+        writer.add_text(
+            $"settings/RelativePayoffScale",
+            string settings.RelativePayoffScale, 0)
         writer.add_text(
             $"settings/HiddenSize",
             string settings.HiddenSize, 0)

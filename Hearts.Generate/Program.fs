@@ -77,6 +77,8 @@ module Program =
             printfn $"   Inference batch size: {settings.InferenceBatchSize}"
             printfn $"   Sample branch rate: {settings.SampleBranchRate}"
             printfn $"   Game level payoff: {settings.GameLevelPayoff}"
+            printfn $"   Absolute payoff scale: {settings.AbsolutePayoffScale}"
+            printfn $"   Relative payoff scale: {settings.RelativePayoffScale}"
             printfn $"   Hidden size: {settings.HiddenSize}"
             printfn $"   # hidden layers: {settings.NumHiddenLayers}"
             printfn $"   Device: {settings.Device}"

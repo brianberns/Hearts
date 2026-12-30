@@ -41,26 +41,26 @@ module Trainer =
 
         /// Reads the given samples into a sub-batch.
         let read
-            settings
             (sampleStores : AdvantageSampleStoreGroup)
             (indexPairs : _[]) =
-            let n = indexPairs.Length
+            let nSamples = indexPairs.Length
             let subBatch =
                 {
                     Encodings =
                         Array.zeroCreate
-                            (n * Encoding.packedSize)
-                    Regrets = Array.zeroCreate (n * Model.outputSize)
-                    Weights = Array.zeroCreate n
+                            (nSamples * Encoding.packedSize)
+                    Regrets = Array.zeroCreate (nSamples * Model.outputSize)
+                    Weights = Array.zeroCreate nSamples
                 }
             indexPairs
                 |> Array.Parallel.iteri (fun iRow (struct (iStore, iSample)) ->
                     let store = sampleStores[int iStore]
-                    AdvantageSampleStore.readPacked (int64 iSample)
-                        subBatch.Encodings subBatch.Regrets iRow store
-                    if settings.GameLevelPayoff then
-                        PayoffScale.rescale
-                            subBatch.Encodings subBatch.Regrets iRow
+                    AdvantageSampleStore.readPacked
+                        (int64 iSample)
+                        subBatch.Encodings
+                        subBatch.Regrets
+                        iRow
+                        store
                     subBatch.Weights[iRow] <-
                         sqrt (float32 store.Iteration))   // MSE loss will square this, resulting in linear weight
             subBatch
@@ -104,14 +104,14 @@ module Trainer =
 
     /// Breaks the given samples into randomized batches.
     let private createBatches
-        settings (indexPairs : ArraySegment<_>)
-        (sampleStores : AdvantageSampleStoreGroup) =
-
-        let batchSize = settings.TrainingBatchSize
-        let subBatchSize = settings.TrainingSubBatchSize
+        settings
+        (indexPairs : ArraySegment<_>)
+        sampleStores =
 
             // randomize index pairs into batches and sub-batches
         let indexPairBatches =
+            let batchSize = settings.TrainingBatchSize
+            let subBatchSize = settings.TrainingSubBatchSize
             Random.Shared.Shuffle(indexPairs.AsSpan())          // shuffle in place to reduce memory consumption
             indexPairs
                 |> Seq.chunkBySize subBatchSize                 // e.g. sub-batches of 10,000 rows each
@@ -120,7 +120,7 @@ module Trainer =
             // stream samples, reading each batch while the previous one trains
         indexPairBatches
             |> startAhead
-                (Array.map (SubBatch.read settings sampleStores))
+                (Array.map (SubBatch.read sampleStores))
             |> Seq.map (fun task ->
                 let stopwatch = Stopwatch.StartNew()   // includes any wait for the batch to be read
                 let batch : Batch = task.Result
@@ -135,14 +135,6 @@ module Trainer =
                 pairs
         (total / float32 totalWeight), totalWeight
 
-    /// Game-level regrets are changes in a chance of winning, about
-    /// 1/80 the size of deal-level regrets in points. Scaling them
-    /// to percentage points suits the hyperparameters tuned for
-    /// deal level. Play is unaffected, because regret matching
-    /// ignores the scale of advantages.
-    let private regretScale settings =
-        if settings.GameLevelPayoff then 100f else 1f
-
     /// Computes loss for the given samples.
     (*
      * Performance optimization: Unpacked encodings are large, so
@@ -151,7 +143,8 @@ module Trainer =
      * to the GPU and unpack them there. Regrets are small, so
      * they can be unpacked on the CPU before moving them.
      *)
-    let private getLoss settings model (samples : SubBatch)
+    let private getLoss
+        settings model (samples : SubBatch)
         (criterion : Loss<Tensor, Tensor, Tensor>) =
 
             // move encodings to GPU, and unpack them there
@@ -182,11 +175,8 @@ module Trainer =
 
             // compute loss
         use outputs = inputs --> model
-        use regretScale =
-            (regretScale settings).ToScalar()   // named, so not finalized during the call (see https://github.com/dotnet/TorchSharp/issues/1583)
-        use scaled = targets.mul(regretScale)   // instead of `targets * regretScale settings`
         use outputs' = weights * outputs
-        use targets' = weights * scaled
+        use targets' = weights * targets
         criterion.forward(outputs', targets')
 
     /// Trains the given model on the given sub-batch of data,
@@ -212,8 +202,8 @@ module Trainer =
     /// Trains the given model on the given batch of data
     /// using gradient accumulation.
     /// https://chat.deepseek.com/a/chat/s/2f688262-70d6-4fb9-a05e-c230fa871f83
-    let private trainBatch settings model (batch : Batch) criterion
-        (optimizer : Optimizer) =
+    let private trainBatch
+        settings model (batch : Batch) criterion (optimizer : Optimizer) =
 
             // clear gradients
         optimizer.zero_grad()
@@ -276,10 +266,7 @@ module Trainer =
             (Strategy.createPlayerSeeded cpuModel)
 
     /// Trains the given model using the given samples.
-    let train
-        settings
-        (sampleStores : AdvantageSampleStoreGroup)
-        (model : AdvantageModel) =
+    let train settings sampleStores (model : AdvantageModel) =
 
             // index samples
         let indexPairs = indexSamples sampleStores
@@ -295,7 +282,7 @@ module Trainer =
         let holdoutSubBatches =
             holdoutPairs
                 |> Array.chunkBySize settings.TrainingSubBatchSize
-                |> Array.map (SubBatch.read settings sampleStores)
+                |> Array.map (SubBatch.read sampleStores)
 
             // train model
         use optimizer =
@@ -308,10 +295,7 @@ module Trainer =
 
                 // reshuffle samples for each epoch
             let batches =
-                createBatches
-                    settings
-                    trainingPairs
-                    sampleStores
+                createBatches settings trainingPairs sampleStores
 
                 // train epoch
             let loss, _ =
