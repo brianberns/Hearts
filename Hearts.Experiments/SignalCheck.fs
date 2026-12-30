@@ -1,7 +1,6 @@
 /// Looks for kinds of positions in which a game-level model has learned nothing: how well its advantages match
 /// the regrets of stored samples (best, ones it wasn't trained on), by distance behind the leader, phase of the
-/// deal and prospects for a moon. Regrets are compared after rescaling by PayoffScale, so that they are the same
-/// size at every game score.
+/// deal and prospects for a moon. Hearts.Generate's PayoffScale makes regrets the same size at every game score.
 module Hearts.Experiments.SignalCheck
 
 open System
@@ -24,6 +23,7 @@ let private playsStart = incomingStart + Card.numCards
 let private trickStart = playsStart + Seat.numSeats * Card.numCards
 let private voidsStart = trickStart + (Seat.numSeats - 1) * Card.numCards
 let private dealScoreStart = voidsStart + (Seat.numSeats - 1) * Suit.numSuits
+let private gameScoreStart = dealScoreStart + Seat.numSeats * ClosedDeal.numPointsPerDeal
 
 let private cardsByIndex = Card.allCards |> Seq.sortBy Card.toIndex |> Seq.toArray
 
@@ -59,6 +59,9 @@ type private Position =
 let private decode (encodings : byte[]) iRow =
     let isSet k = encodings[iRow * Encoding.packedSize + k / 8] &&& (1uy <<< (k % 8)) <> 0uy
     let cards start = [| for i in 0 .. Card.numCards - 1 do if isSet (start + i) then cardsByIndex[i] |]
+    let scores start width =
+        Array.init Seat.numSeats (fun i ->
+            Seq.init width (fun k -> isSet (start + i * width + k)) |> Seq.where id |> Seq.length)
     let hand = cards 0
     let isHold = isSet (directionStart + int ExchangeDirection.Hold)
     let isPass = not isHold && (cards outgoingStart).Length < Pass.numCards
@@ -79,11 +82,8 @@ let private decode (encodings : byte[]) iRow =
         Legal = Array.map Card.toIndex legal
         IsPass = isPass
         Trick = iTrick + 1
-        GameScore = PayoffScale.readGameScores encodings iRow
-        DealScore =
-            let width = ClosedDeal.numPointsPerDeal
-            Array.init Seat.numSeats (fun i ->
-                Seq.init width (fun k -> isSet (dealScoreStart + i * width + k)) |> Seq.where id |> Seq.length)
+        GameScore = scores gameScoreStart Encoding.gameScoreCap
+        DealScore = scores dealScoreStart ClosedDeal.numPointsPerDeal
     }
 
 /// Regret matching, as in Strategy.
@@ -119,9 +119,8 @@ let private groups : (string * (Position -> bool)) list =
         "41+ behind: other plays", playing (fun p -> p.Behind > 40 && not p.MoonPossible)
     ]
 
-/// Runs the check on the stores given as a list of files and folders, separated by ";". A model trained on
-/// regrets that weren't rescaled is given as "raw:<path>". Later models are compared with the first.
-let run (storesArg : string) nSamples (modelArgs : string[]) =
+/// Runs the check on the stores given as a list of files and folders, separated by ";". Later models are compared with the first.
+let run (storesArg : string) nSamples (modelPaths : string[]) =
 
         // read random samples
     let stores =
@@ -132,17 +131,14 @@ let run (storesArg : string) nSamples (modelArgs : string[]) =
             |> Array.map AdvantageSampleStore.openRead
     let encodings = Array.zeroCreate<byte> (nSamples * Encoding.packedSize)
     let regrets = Array.zeroCreate<float32> (nSamples * Model.outputSize)
-    let areScaled = stores |> Array.map PayoffScale.isScaled
     let rng = Random(11)
     Array.init nSamples (fun i ->
         let store = stores[i % stores.Length]
         struct (i % stores.Length, rng.NextInt64 store.Count))
         |> Array.Parallel.iteri (fun iRow (struct (iStore, iSample)) ->
-            AdvantageSampleStore.readPacked iSample encodings regrets iRow stores[iStore]
-            if not areScaled[iStore] then PayoffScale.scaleRow 100f 1.0 encodings regrets iRow)
+            AdvantageSampleStore.readPacked iSample encodings regrets iRow stores[iStore])
     for store in stores do store.Dispose()
     let positions = Array.Parallel.init nSamples (decode encodings)
-    let factors = positions |> Array.Parallel.map (fun p -> PayoffScale.getFactor 1.0 p.GameScore)
     let targets =
         Array.Parallel.init nSamples (fun i ->
             positions[i].Legal
@@ -155,9 +151,7 @@ let run (storesArg : string) nSamples (modelArgs : string[]) =
 
         // each model's (sum of products, sum of squares, gain over a random action) for each sample
     let results =
-        modelArgs |> Array.map (fun arg ->
-            let isRaw = arg.StartsWith "raw:"
-            let path = if isRaw then arg.Substring 4 else arg
+        modelPaths |> Array.map (fun path ->
             let hiddenSize, hiddenLayers = let _, size, layers = Legacy.sizesOf path in size, layers
             use model = AdvantageModel.load hiddenSize hiddenLayers torch.CPU path
             let batchSize = 4_000
@@ -171,8 +165,7 @@ let run (storesArg : string) nSamples (modelArgs : string[]) =
                 |> ignore
             Array.Parallel.init nSamples (fun i ->
                 let advantages =
-                    let scale = if isRaw then factors[i] else 1.0
-                    positions[i].Legal |> Array.map (fun c -> scale * float outputs[i * Model.outputSize + c])
+                    positions[i].Legal |> Array.map (fun c -> float outputs[i * Model.outputSize + c])
                 let dot = Array.fold2 (fun acc a b -> acc + a * b) 0.0
                 struct (
                     dot advantages targets[i],
@@ -180,10 +173,10 @@ let run (storesArg : string) nSamples (modelArgs : string[]) =
                     dot (matchRegrets advantages) targets[i] - Array.average targets[i])))
 
     printfn $"{nSamples} samples from {stores.Length} stores. Gain: the model's choice against a random legal one, in"
-    printfn "percentage points of win chance at the start of a game (rescaled). Later models: gain less the first's."
-    modelArgs |> Array.iteri (fun i arg -> printfn $"model {i + 1}: {arg}")
+    printfn "the stores' units. Later models: gain less the first's."
+    modelPaths |> Array.iteri (fun i path -> printfn $"model {i + 1}: {path}")
     let columns =
-        [ for i in 1 .. modelArgs.Length do
+        [ for i in 1 .. modelPaths.Length do
             $"""{sprintf "corr %d" i, 8} {sprintf "gain %d" i, 15}{if i > 1 then sprintf " %15s" $"{i} - 1" else ""}""" ]
     printfn "%-28s %8s %s" "" "samples" (String.concat " " columns)
     for name, isMember in groups do

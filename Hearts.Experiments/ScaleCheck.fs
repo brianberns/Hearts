@@ -1,9 +1,7 @@
 /// Does the size of the regrets matter to training? Trains the standard advantage network on the same
-/// samples from the given game-level stores with the regrets evened out by game score (PayoffScale) and
-/// then multiplied by each given scale (stores that Hearts.Generate has already scaled are only multiplied).
-/// Reports, after each epoch, how well it fits held-out samples: MSE
-/// as a fraction of predicting zero, correlation, how often its best legal action is the target's best,
-/// and its gain: how much better its choice does than a random legal one, where 1 is the target's best.
+/// samples from the given stores with the regrets multiplied by each given scale. Reports, after each epoch,
+/// how well it fits held-out samples: MSE as a fraction of predicting zero, correlation, how often its best
+/// legal action is the target's best, and its gain: how much better its choice does than a random legal one, where 1 is the target's best.
 /// Uses the GPU.
 module Hearts.Experiments.ScaleCheck
 
@@ -30,11 +28,9 @@ let run (folders : string) nSamples nEpochs (scales : float32[]) =
     let pairs = Array.init nSamples (fun _ -> let i = rng.Next(stores.Length) in struct (i, rng.NextInt64(stores[i].Count)))
     let encodings = Array.zeroCreate<byte> (nSamples * Encoding.packedSize)
     let targets = Array.zeroCreate<float32> (nSamples * Model.outputSize)
-    let areScaled = stores |> Array.map PayoffScale.isScaled
     let stopwatch = Stopwatch.StartNew()
     pairs |> Array.Parallel.iteri (fun iRow (struct (iStore, iSample)) ->
-        AdvantageSampleStore.readPacked iSample encodings targets iRow stores[iStore]
-        if not areScaled[iStore] then PayoffScale.scaleRow 1f 1.0 encodings targets iRow)
+        AdvantageSampleStore.readPacked iSample encodings targets iRow stores[iStore])
     for store in stores do store.Dispose()
     printfn $"read {nSamples:N0} samples from {stores.Length} stores in {stopwatch.Elapsed.TotalSeconds:F0} s"
 
@@ -75,7 +71,7 @@ let run (folders : string) nSamples nEpochs (scales : float32[]) =
                 use _ = optimizer.step()
                 lossSum <- lossSum + float (loss.item<float32>()); nBatches <- nBatches + 1
 
-                // evaluate held-out samples, in unscaled units
+                // evaluate held-out samples, in the stores' units
             model.eval()
             let outputs =
                 use _ = torch.no_grad()

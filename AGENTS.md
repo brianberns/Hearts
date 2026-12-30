@@ -83,13 +83,13 @@ shooter.
   `RelativePayoffScale` divides by how much the seat's chance typically changes over a deal at that game score:
   without it, a player far behind has almost no say in the loss, and the model gives up in games it could still
   win. Payoffs scaled this way don't sum to zero.
-- **`WinChance`'s constants are fitted** (Experiments' `wdata`, `wexact` and `wcurve`), and it looks one deal ahead
-  with `GameScore`'s model of a deal. If that model changes much, refit them.
-- **Unscaled stores**: game-level stores generated before 536005e hold unscaled regrets, all within ±2, and
-  Hearts.Train, which uses regrets as stored, would learn almost nothing from them. Neither their name nor their
-  header tells them apart. `Hearts.ValidateSamples` warns about them; `trainrun` and the other experiments recognize
-  them by the size of their regrets and scale them as they read them. Don't train on both kinds, or on both
-  deal-level and game-level stores, with Hearts.Train.
+- **`WinChance`'s constants are fitted** to who won 100,000 games of a rescaled game-level model against itself
+  (Experiments' `wdata`), looking one deal ahead with `GameScore`'s model of a deal. If that model changes much, refit
+  them. `wcurve` instead fits them to `wexact`'s W, which takes deals as independent of the score. They aren't:
+  players far behind shoot more, so that W underrates them.
+- **The scale is baked into each store**, and nothing in its name or header records it. Don't train on stores
+  generated with different payoff settings, or on both deal-level and game-level stores. Stores from before 536005e
+  hold unscaled regrets, all within ±2; the tag `v1-unscaled` marks the last version that can use them.
 - Losses can be compared only between runs on the same payoff scale and data. Win rates can always be.
 - **`Hearts.ValidateSamples <store.bin | folder> ...`** decodes every sample into a deal state and checks it against the
   rules. It has its own description of each version of the encoding, so **a change to `Encoding.fs` needs a new

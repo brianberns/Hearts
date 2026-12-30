@@ -14,13 +14,8 @@ type PayoffLevel =
         /// In points.
     | DealLevel
 
-        /// Changes in the chance of winning, as they were generated before 2026-12-29.
+        /// Changes in the chance of winning, scaled by Hearts.Generate's PayoffScale.
     | GameLevel
-
-        /// Changes in the chance of winning, scaled by the generator (Hearts.Generate's PayoffScale).
-    | ScaledGameLevel
-
-    member level.IsGame = (level <> DealLevel)
 
 /// What a store's samples add up to.
 type Stats =
@@ -31,9 +26,6 @@ type Stats =
 
         /// Samples whose regrets don't sum to zero.
         NumUnbalanced : int64
-
-        /// Regrets beyond ±2, which no unscaled game-level payoff can produce.
-        NumAboveTwo : int64
 
         /// Counts of absolute regrets in bins a twentieth of a decade wide (see Program.bin).
         Histogram : int64[]
@@ -58,15 +50,14 @@ module Program =
         Regex(@"^AdvantageSamples-(?:(Game|Deal)-)?i(\d{3,})-(\d+)\.bin$")
 
     /// Largest possible regret: a deal-level payoff runs from about -24.7 (25 points against 1/3 for
-    /// each other seat) to +26 (a moon); a game-level payoff, a change in the chance of winning,
-    /// from -1 to +1. A scaled one is the change over its root mean square (by GameScore's model of a
-    /// deal), times 0.10375 and the absolute scale. No change can exceed that root mean square by more
-    /// than one over the square root of the rarest outcome's probability (7.3e-5), so at a scale of 100
-    /// regrets are within ±2,425. Ten times that allows for scales up to 1,000.
+    /// each other seat) to +26 (a moon); a game-level payoff is a change in the chance of
+    /// winning over its root mean square (by GameScore's model of a deal), times that root mean square at
+    /// the start of a game (0.094) and the absolute scale. No change can exceed that root mean square by more
+    /// than one over the square root of the rarest outcome's probability (7.3e-5), so at a scale of 300
+    /// regrets are within ±6,600. The bound allows for scales up to 1,000.
     let private regretBound = function
         | DealLevel -> 52f
-        | GameLevel -> 2.001f
-        | ScaledGameLevel -> 24_250f
+        | GameLevel -> 24_250f
 
     /// Bins of the histogram of absolute regrets: 10^(k/20) for k from -120 (1e-6) to 60 (1,000).
     let private minBin = -120
@@ -116,24 +107,8 @@ module Program =
                         NumPass = stats.NumPass + (if r.IsPass then 1L else 0L)
                         NumGameScore = stats.NumGameScore + (if r.HasGameScore then 1L else 0L)
                         NumRegrets = stats.NumRegrets + int64 r.AbsRegrets.Length
-                        NumUnbalanced = stats.NumUnbalanced + (if r.IsBalanced then 0L else 1L)
-                        NumAboveTwo =
-                            stats.NumAboveTwo + int64 (r.AbsRegrets |> Array.filter (fun a -> a > 2f) |> Array.length) }
+                        NumUnbalanced = stats.NumUnbalanced + (if r.IsBalanced then 0L else 1L) }
                 tallies, stats)
-
-    /// Has the generator scaled the given game-level store? The regrets of its first samples tell.
-    let private isScaled (layout : Layout) (path : string) numSamples =
-        let count = int (min 5000L numSamples)
-        use stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite)
-        stream.Seek(int64 Layout.headerBytes, SeekOrigin.Begin) |> ignore
-        let buf = Array.zeroCreate<byte> (count * layout.SampleBytes)
-        stream.ReadExactly(buf, 0, buf.Length)
-        let nAbove =
-            Seq.init count (fun i ->
-                Check.check layout (regretBound ScaledGameLevel) buf (i * layout.SampleBytes))
-                |> Seq.where (fun r -> r.AbsRegrets |> Array.exists (fun a -> a > regretBound GameLevel))
-                |> Seq.length
-        nAbove > count / 20   // a few could be corrupt
 
     /// Counts the samples with findings among the first few, to choose between layouts.
     let private trial (layout : Layout) level (path : string) numSamples =
@@ -234,14 +209,11 @@ module Program =
             let trailing = dataBytes % int64 layout.SampleBytes
             if trailing <> 0L then
                 errors.Add($"truncated: {trailing} bytes after the last whole sample of {layout.SampleBytes}")
-            if level.IsGame && layout.GameScoreWidth = 0 then
+            if level = GameLevel && layout.GameScoreWidth = 0 then
                 errors.Add("game-level name, but the encoding has no game score")
-            let level =
-                if level.IsGame && isScaled layout path numSamples then ScaledGameLevel
-                else level
             let iteration = header |> Option.map snd |> Option.defaultValue 0
             printfn $"   encoding: {layout.Name}"
-            printfn $"""   payoff: {(if level.IsGame then "game" else "deal")} level; iteration {iteration}"""
+            printfn $"""   payoff: {(if level = GameLevel then "game" else "deal")} level; iteration {iteration}"""
 
                 // check every sample
             let tallies, stats =
@@ -253,40 +225,14 @@ module Program =
                         checkChunk layout level stream first count state)
                         (Map.empty,
                          { NumPass = 0L; NumGameScore = 0L; NumRegrets = 0L; NumUnbalanced = 0L
-                           NumAboveTwo = 0L; Histogram = Array.zeroCreate numBins })
+                           Histogram = Array.zeroCreate numBins })
             let percent n = if numSamples = 0L then 0.0 else 100.0 * float n / float numSamples
             printfn $"   {numSamples:N0} samples: %.1f{percent stats.NumPass}%% passing, %.1f{percent (numSamples - stats.NumPass)}%% playing"
             if layout.GameScoreWidth > 0 then
                 printfn $"   game score other than 0-0-0-0 in %.1f{percent stats.NumGameScore}%% of samples"
 
-                // regrets: their scale shows the payoff level
             if stats.NumRegrets > 0L then
-                let med = median stats.Histogram
-                let aboveTwo = 100.0 * float stats.NumAboveTwo / float stats.NumRegrets
-                let scale = $"typical regret %.3g{med}, %.1f{aboveTwo}%% beyond ±2"
-                let looksLike =
-                    if level = ScaledGameLevel then Some ScaledGameLevel
-                    elif stats.NumAboveTwo > 0L then Some DealLevel
-                    elif med < 0.5 then Some GameLevel
-                    else None
-                match looksLike with
-                    | Some DealLevel -> printfn $"   regrets look deal-level (in points): {scale}"
-                    | Some ScaledGameLevel -> printfn $"   regrets are scaled by the generator: {scale}"
-                    | Some GameLevel -> printfn $"   regrets look game-level (in chances of winning): {scale}"
-                    | None -> printfn $"   regrets: {scale}"
-                match looksLike with
-                    | Some observed when observed <> level ->
-                        warnings.Add(
-                            match level with
-                                | DealLevel -> "the name says deal level, but the regrets look game-level"
-                                | _ -> "the name says game level, but the regrets look deal-level")
-                    | Some GameLevel ->
-                        warnings.Add(
-                            "unscaled regrets, from before the generator scaled them (2026-12-29): "
-                                + "the current trainer would learn almost nothing from them")
-                    | None when numSamples >= 1000L ->
-                        warnings.Add("the regrets look neither deal-level nor game-level")
-                    | _ -> ()
+                printfn $"   typical regret %.3g{median stats.Histogram}"
 
                 // iteration 1 has no model: a uniform random strategy, whose regrets sum to zero
             if iteration = 1 && numSamples > 0L then
@@ -302,7 +248,7 @@ module Program =
                 warnings.Add("no samples")
             elif layout.GameScoreWidth > 0 then
                 match level with
-                    | GameLevel | ScaledGameLevel when stats.NumGameScore = 0L ->
+                    | GameLevel when stats.NumGameScore = 0L ->
                         errors.Add("not game-aware: every game score is 0-0-0-0")
                     | DealLevel when stats.NumGameScore > 0L ->
                             // a deal-level player ignores the game score, so it is always encoded as 0-0-0-0

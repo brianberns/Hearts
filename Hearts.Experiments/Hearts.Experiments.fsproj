@@ -22,7 +22,6 @@
     <Compile Include="WExact.fs" />
     <Compile Include="WCurve.fs" />
     <Compile Include="PackCheck.fs" />
-    <Compile Include="PayoffScale.fs" />
     <Compile Include="FitCheck.fs" />
     <Compile Include="ScaleCheck.fs" />
     <Compile Include="SignalCheck.fs" />
