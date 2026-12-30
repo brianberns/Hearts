@@ -182,7 +182,15 @@ Players and tournaments:
   (production) gives exactly zero differences.
 - `fromscore <model> <seed> <games> <score> <score> <score> <score>` plays whole games from the given
   score with the model in every seat, and reports each seat's chance of winning: an empirical W.
-- `duel`, `dealdiag` and `scorediag` take `killer` for Killer Hearts V8 in place of a model.
+- `switch <behind | highest> <threshold> <low model> <high model> <champion> <seed> <games>` plays a challenger
+  that uses the low model while its points behind the lowest score (or the highest score) are below the
+  threshold and the high model otherwise, to find where the difference between two models comes from. Run
+  2026-12-29 on `trainrun`'s models without and with payoff rescaling (dropout 0.1, epoch 8, against production,
+  seed 20261206, 40,000 games each, ±0.004), which scored 0.1985 and 0.2158 alone: using the rescaled model only
+  when more than 40 behind scored 0.2013, only when 40 or less behind 0.2100, only with the highest score under
+  50 0.2080, and only with it at 50 or more 0.2075. So most of the gain from rescaling comes from positions
+  still in contention, about evenly early and late in the game, and little from playing better far behind.
+- `duel`, `switch`, `dealdiag` and `scorediag` take `killer` for Killer Hearts V8 in place of a model.
 - `sharpen <challenger> <champion> <seed> <games> [variation ...]` compares ways to choose an action from the
   challenger's strategy, for passes and plays together or apart (`<pass rule>/<play rule>`; the rules are listed
   in `Sharpen.fs`), each against three champions that sample. Run 2026-12-24 (i007-e018, seed 20261224, 20,000
@@ -249,6 +257,14 @@ Training:
   regrets (RMS about 0.024 per output) are too small for the trainer's settings, and ×100 fixes it, as
   Hearts.Train now does. Late-game samples dominate the loss: leaders at 80–99 are 20% of samples, 49% of MSE.
   Rerun it if the payoff's scale changes, as a blended payoff would change it.
+- `signalcheck <stores> <samples> [raw:]<model> ...` looks for kinds of positions in which a game-level model has
+  learned nothing: how well its advantages match the rescaled regrets of stored samples, and how much better its
+  choice does than a random legal one (the gain), by distance behind the leader, phase of the deal and prospects for
+  a moon. Use stores that the models weren't trained on; `raw:` marks a model trained without rescaling. Run
+  2026-12-28 (the 8-epoch scenario without and with rescaling, 800,000 samples from iterations 6 and 7): without
+  it the gain faded from 0.79 for the leader to 0.43 at 41-60 behind, 0.21 at 61-80 and 0.00 beyond 80; with it,
+  0.81, 0.59, 0.44 and 0.30. The rescaled model's correlation with the regrets rises through the deal (0.06 at
+  trick 1, 0.63 at tricks 12-13), so the signal doesn't fade within a deal, and a scale set once per deal is enough.
 - `trainrun <store root> <champion> <output folder> <seed> [key=value ...]` is a repeatable training run, for
   finding what limits training. It copies Hearts.Train's loss, weights, batches and read-ahead (so mirror
   changes there), with a fixed seed, the same holdout for every run on the same stores, and a fixed number of
@@ -259,6 +275,14 @@ Training:
   `torch.cuda.manual_seed_all` once the model is on the GPU: `torch.manual_seed` alone left dropout unseeded.
   "Fit" loss is on training samples with dropout off: near the holdout loss means underfitting, well below it
   means overfitting. Runs go in `Artifacts\TrainRuns` (ignored by git).
+  `rescale=1`, the default, divides each regret by how much the seat's win chance typically changes over a deal
+  at that game score (`PayoffScale`, as Hearts.Train does since 3f48390), and `rescale=0` doesn't. The divisor
+  is the same for every action at an information set, so regret matching is unaffected. Without it, seats more
+  than 40 points behind are 11% of samples but 0.3% of the loss, and models give up there: the champion
+  (i007 retrained at dropout 0.1, e014) in the seat at 94 (others at 1, 26 and 9) got through the next deal under 100
+  35% of the time, and 72% when told the score was 0-0-0-0. Run 2026-12-28 (seed 1, dropout 0.1, 40,000 games,
+  against production): 0.2158 at epoch 8 against 0.1985 without rescaling, and 0.2056 against 0.1777 at epoch 5.
+  From 94 the rescaled model shot the moon 5.8% of the time against 1.8%. Losses aren't comparable between scales.
 
 Sample generation:
 
