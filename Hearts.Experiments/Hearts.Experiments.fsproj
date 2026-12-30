@@ -27,11 +27,6 @@
     <Compile Include="ScaleCheck.fs" />
     <Compile Include="SignalCheck.fs" />
     <Compile Include="TrainRun.fs" />
-    <Compile Include="Lambda.fs" />
-    <Compile Include="EncodeFill.fs" />
-    <Compile Include="InferProf.fs" />
-    <Compile Include="GenIdle.fs" />
-    <Compile Include="Stress.fs" />
     <Compile Include="Program.fs" />
   </ItemGroup>
 

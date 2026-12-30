@@ -116,7 +116,6 @@ once its question is settled. Results of past runs are in this file's history (`
   `dealdiag` and `scorediag` take `killer` in place of a model.
 - **Judging a training change:** `trainrun` is a repeatable, shortened training run that ends with a duel; the same seed
   gives the same model. It copies Hearts.Train's loss, weights, batches and read-ahead, so mirror changes there.
-- `genidle` holds an instrumented copy of Hearts.Generate's `Inference`, which must be refreshed when that changes.
 - Generation and training slow down severely, with nothing reported, if the GPU's memory overflows into shared
   system memory. Keep `InferenceBatchSize` and other GPU use well within its memory.
 
