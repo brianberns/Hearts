@@ -10,8 +10,17 @@ open Hearts.Learn
 
 /// The payoff a store's regrets were computed from.
 type PayoffLevel =
+
+        /// In points.
     | DealLevel
+
+        /// Changes in the chance of winning, as they were generated before 2026-12-29.
     | GameLevel
+
+        /// Changes in the chance of winning, scaled by the generator (Hearts.Generate's PayoffScale).
+    | ScaledGameLevel
+
+    member level.IsGame = (level <> DealLevel)
 
 /// What a store's samples add up to.
 type Stats =
@@ -23,7 +32,7 @@ type Stats =
         /// Samples whose regrets don't sum to zero.
         NumUnbalanced : int64
 
-        /// Regrets beyond ±2, which no game-level payoff can produce.
+        /// Regrets beyond ±2, which no unscaled game-level payoff can produce.
         NumAboveTwo : int64
 
         /// Counts of absolute regrets in bins a twentieth of a decade wide (see Program.bin).
@@ -50,10 +59,14 @@ module Program =
 
     /// Largest possible regret: a deal-level payoff runs from about -24.7 (25 points against 1/3 for
     /// each other seat) to +26 (a moon); a game-level payoff, a change in the chance of winning,
-    /// from -1 to +1.
+    /// from -1 to +1. A scaled one is the change over its root mean square (by GameScore's model of a
+    /// deal), times 0.10375 and the absolute scale. No change can exceed that root mean square by more
+    /// than one over the square root of the rarest outcome's probability (7.3e-5), so at a scale of 100
+    /// regrets are within ±2,425. Ten times that allows for scales up to 1,000.
     let private regretBound = function
         | DealLevel -> 52f
         | GameLevel -> 2.001f
+        | ScaledGameLevel -> 24_250f
 
     /// Bins of the histogram of absolute regrets: 10^(k/20) for k from -120 (1e-6) to 60 (1,000).
     let private minBin = -120
@@ -107,6 +120,20 @@ module Program =
                         NumAboveTwo =
                             stats.NumAboveTwo + int64 (r.AbsRegrets |> Array.filter (fun a -> a > 2f) |> Array.length) }
                 tallies, stats)
+
+    /// Has the generator scaled the given game-level store? The regrets of its first samples tell.
+    let private isScaled (layout : Layout) (path : string) numSamples =
+        let count = int (min 5000L numSamples)
+        use stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite)
+        stream.Seek(int64 Layout.headerBytes, SeekOrigin.Begin) |> ignore
+        let buf = Array.zeroCreate<byte> (count * layout.SampleBytes)
+        stream.ReadExactly(buf, 0, buf.Length)
+        let nAbove =
+            Seq.init count (fun i ->
+                Check.check layout (regretBound ScaledGameLevel) buf (i * layout.SampleBytes))
+                |> Seq.where (fun r -> r.AbsRegrets |> Array.exists (fun a -> a > regretBound GameLevel))
+                |> Seq.length
+        nAbove > count / 20   // a few could be corrupt
 
     /// Counts the samples with findings among the first few, to choose between layouts.
     let private trial (layout : Layout) level (path : string) numSamples =
@@ -207,11 +234,14 @@ module Program =
             let trailing = dataBytes % int64 layout.SampleBytes
             if trailing <> 0L then
                 errors.Add($"truncated: {trailing} bytes after the last whole sample of {layout.SampleBytes}")
-            if level = GameLevel && layout.GameScoreWidth = 0 then
+            if level.IsGame && layout.GameScoreWidth = 0 then
                 errors.Add("game-level name, but the encoding has no game score")
+            let level =
+                if level.IsGame && isScaled layout path numSamples then ScaledGameLevel
+                else level
             let iteration = header |> Option.map snd |> Option.defaultValue 0
             printfn $"   encoding: {layout.Name}"
-            printfn $"""   payoff: {(match level with GameLevel -> "game" | DealLevel -> "deal")} level; iteration {iteration}"""
+            printfn $"""   payoff: {(if level.IsGame then "game" else "deal")} level; iteration {iteration}"""
 
                 // check every sample
             let tallies, stats =
@@ -235,11 +265,13 @@ module Program =
                 let aboveTwo = 100.0 * float stats.NumAboveTwo / float stats.NumRegrets
                 let scale = $"typical regret %.3g{med}, %.1f{aboveTwo}%% beyond ±2"
                 let looksLike =
-                    if stats.NumAboveTwo > 0L then Some DealLevel
+                    if level = ScaledGameLevel then Some ScaledGameLevel
+                    elif stats.NumAboveTwo > 0L then Some DealLevel
                     elif med < 0.5 then Some GameLevel
                     else None
                 match looksLike with
                     | Some DealLevel -> printfn $"   regrets look deal-level (in points): {scale}"
+                    | Some ScaledGameLevel -> printfn $"   regrets are scaled by the generator: {scale}"
                     | Some GameLevel -> printfn $"   regrets look game-level (in chances of winning): {scale}"
                     | None -> printfn $"   regrets: {scale}"
                 match looksLike with
@@ -247,7 +279,11 @@ module Program =
                         warnings.Add(
                             match level with
                                 | DealLevel -> "the name says deal level, but the regrets look game-level"
-                                | GameLevel -> "the name says game level, but the regrets look deal-level")
+                                | _ -> "the name says game level, but the regrets look deal-level")
+                    | Some GameLevel ->
+                        warnings.Add(
+                            "unscaled regrets, from before the generator scaled them (2026-12-29): "
+                                + "the current trainer would learn almost nothing from them")
                     | None when numSamples >= 1000L ->
                         warnings.Add("the regrets look neither deal-level nor game-level")
                     | _ -> ()
@@ -266,7 +302,7 @@ module Program =
                 warnings.Add("no samples")
             elif layout.GameScoreWidth > 0 then
                 match level with
-                    | GameLevel when stats.NumGameScore = 0L ->
+                    | GameLevel | ScaledGameLevel when stats.NumGameScore = 0L ->
                         errors.Add("not game-aware: every game score is 0-0-0-0")
                     | DealLevel when stats.NumGameScore > 0L ->
                             // a deal-level player ignores the game score, so it is always encoded as 0-0-0-0

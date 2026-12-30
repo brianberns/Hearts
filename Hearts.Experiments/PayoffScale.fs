@@ -6,6 +6,7 @@ open System.Collections.Concurrent
 open Hearts
 open Hearts.Model
 open Hearts.Generate
+open Hearts.Learn
 
 /// How much a seat's chance of winning the game (WinChance) typically changes over one deal, given the game
 /// score. A game-level payoff divided by it is the same size at every score, so a trailing player's choices
@@ -71,3 +72,21 @@ module PayoffScale =
             for k in first .. first + Encoding.gameScoreCap - 1 do
                 if encodings[start + k / 8] &&& (1uy <<< (k % 8)) <> 0uy then n <- n + 1
             n)
+
+    /// Are the given store's regrets already in the trainer's units? Hearts.Generate has scaled game-level
+    /// payoffs since 2026-12-29, and deal-level regrets are in points. Older game-level stores hold changes in a
+    /// chance of winning, which can't exceed 2. (The store's header doesn't say which it is. A generator with a
+    /// very small absolute scale would be mistaken for an old one.)
+    let isScaled (store : AdvantageSampleStore) =
+        let n = int (min 2000L store.Count)
+        let encodings = Array.zeroCreate<byte> (n * Encoding.packedSize)
+        let regrets = Array.zeroCreate<float32> (n * Model.outputSize)
+        for i in 0 .. n - 1 do
+            AdvantageSampleStore.readPacked (int64 i * store.Count / int64 n) encodings regrets i store
+        regrets |> Array.exists (fun regret -> abs regret > 2.001f)
+
+    /// Scales the regrets in the given row, from a store that isn't scaled, as Hearts.Generate now does.
+    let scaleRow (absolute : float32) relative (encodings : byte[]) (regrets : float32[]) iRow =
+        let factor = if relative = 0.0 then 1f else readGameScores encodings iRow |> getFactor relative |> float32
+        for i in iRow * Model.outputSize .. (iRow + 1) * Model.outputSize - 1 do
+            regrets[i] <- regrets[i] * factor * absolute

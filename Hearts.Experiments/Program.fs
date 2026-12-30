@@ -41,15 +41,15 @@
 ///    fitcheck <stores> <samples> <model> ...
 ///        how well each model fits the stores' regrets, by leader score (stores: a folder, or store files and
 ///        folders separated by ";")
-///    scalecheck <store folder> <samples> <epochs> <scale> ...
-///        trains a fresh network on the GPU with the regrets multiplied by each scale
+///    scalecheck <stores> <samples> <epochs> <scale> ...
+///        trains a fresh network on the GPU with the regrets evened out by game score, then multiplied by each scale
 ///    signalcheck <store or folder;...> <samples> [raw:]<model> ...
 ///        kinds of positions in which game-level models have learned nothing, from stored samples (raw: a model
 ///        trained on regrets that weren't rescaled)
 ///    trainrun <store root> <champion> <output folder> <seed> [key=value ...]
 ///        a repeatable training run on the GPU, then a duel against the champion (settings: data=2:5,3:6,...
 ///        for stores per iteration, samples, epochs, batch, lr, decay=none|cosine, dropout, hidden, layers,
-///        rescale, games)
+///        scale, rescale, games)
 ///    inferprof <deals>
 ///        checks the encoding, packing and EncodeFill prototype, and their cost per info set, without a model
 ///    genidle <model> <batches> [current | fill] [pipelined | serial]
@@ -90,5 +90,5 @@ let main argv =
         | [| "genidle"; model; batches |] -> GenIdle.run model (int batches) "current" "pipelined"; 0
         | [| "genidle"; model; batches; encoder; inference |] -> GenIdle.run model (int batches) encoder inference; 0
         | _ ->
-            eprintfn "usage: Hearts.Experiments bench <model> <games> [torch threads] | benchmark <model> <seed> <games> | duel <challenger> <champion> <seed> <games> | switch <behind | highest> <threshold> <low model> <high model> <champion> <seed> <games> | sharpen <challenger> <champion> <seed> <games> [variation ...] | dealdiag <challenger> <champion> <seed> <deals> | scorediag <actor> <champion> <seed> <deals> | fromscore <model> <seed> <games> <score> <score> <score> <score> | tune <seed> <games> [variation ...] | wdata <model> <seed> <games> <output.csv> | wexact <data.csv> <gamescore | empirical> [output.bin] | wcurve <data.csv> <table.bin> <steps> [form ...] | lambda <seed> <games> | packcheck <store folder> <samples> | fitcheck <stores> <samples> <model> ... | scalecheck <store folder> <samples> <epochs> <scale> ... | signalcheck <stores> <samples> [raw:]<model> ... | trainrun <store root> <champion> <output folder> <seed> [key=value ...] | inferprof <deals> | genidle <model> <batches> [current | fill] [pipelined | serial] | stress <model> <seconds> <threads> <variant>"
+            eprintfn "usage: Hearts.Experiments bench <model> <games> [torch threads] | benchmark <model> <seed> <games> | duel <challenger> <champion> <seed> <games> | switch <behind | highest> <threshold> <low model> <high model> <champion> <seed> <games> | sharpen <challenger> <champion> <seed> <games> [variation ...] | dealdiag <challenger> <champion> <seed> <deals> | scorediag <actor> <champion> <seed> <deals> | fromscore <model> <seed> <games> <score> <score> <score> <score> | tune <seed> <games> [variation ...] | wdata <model> <seed> <games> <output.csv> | wexact <data.csv> <gamescore | empirical> [output.bin] | wcurve <data.csv> <table.bin> <steps> [form ...] | lambda <seed> <games> | packcheck <store folder> <samples> | fitcheck <stores> <samples> <model> ... | scalecheck <stores> <samples> <epochs> <scale> ... | signalcheck <stores> <samples> [raw:]<model> ... | trainrun <store root> <champion> <output folder> <seed> [key=value ...] | inferprof <deals> | genidle <model> <batches> [current | fill] [pipelined | serial] | stress <model> <seconds> <threads> <variant>"
             1

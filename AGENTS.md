@@ -250,13 +250,23 @@ Training:
   window (above). (A synchronous
   handle shared by all threads once capped reads at about 63,000 a second; Store.fs now keeps a handle per
   reading thread.)
+- **Scaled and unscaled stores.** Since 536005e (2026-12-29) Hearts.Generate scales game-level payoffs itself
+  (`PayoffScale`, with the settings `AbsolutePayoffScale`, 100, and `RelativePayoffScale`, 1), and Hearts.Train
+  uses regrets as stored. Game-level stores generated before that hold bare changes in the chance of winning, and
+  the current trainer would learn almost nothing from them; nothing in their name or header tells them apart, but
+  their regrets are all within ±2. The experiments below recognize them by that (`PayoffScale.isScaled`) and scale
+  them the same way as they read them, so they take either kind.
 - `fitcheck <store folder> <samples> <model> ...` measures how well a model fits its own training samples, by
   leader score: MSE against predicting zero, correlation, and best-action hits against chance.
 - `scalecheck <store folder> <samples> <epochs> <scale> ...` trains a fresh network on the GPU with regrets
   multiplied by each scale. It showed why the first game-level model learned nothing (2026-11-28): game-level
   regrets (RMS about 0.024 per output) are too small for the trainer's settings, and ×100 fixes it, as
-  Hearts.Train now does. Late-game samples dominate the loss: leaders at 80–99 are 20% of samples, 49% of MSE.
-  Rerun it if the payoff's scale changes, as a blended payoff would change it.
+  Hearts.Generate now does. Late-game samples dominate the loss: leaders at 80–99 are 20% of samples, 49% of MSE.
+  Rerun it if the payoff's scale changes, as a blended payoff would change it. It now evens out the regrets by
+  game score first. Run 2026-12-29 (10 million samples from `trainrun`'s 23 stores, 5 epochs, batches of 50,000,
+  dropout 0.1): MSE against predicting zero 0.9808 at ×30, 0.9764 at ×100, 0.9733 at ×300 and 0.9727 at ×1,000;
+  correlation 0.156, 0.171, 0.181 and 0.183. So 100 may be too small, or only slower at first: it takes a
+  `trainrun` to tell.
 - `signalcheck <stores> <samples> [raw:]<model> ...` looks for kinds of positions in which a game-level model has
   learned nothing: how well its advantages match the rescaled regrets of stored samples, and how much better its
   choice does than a random legal one (the gain), by distance behind the leader, phase of the deal and prospects for
@@ -275,14 +285,17 @@ Training:
   `torch.cuda.manual_seed_all` once the model is on the GPU: `torch.manual_seed` alone left dropout unseeded.
   "Fit" loss is on training samples with dropout off: near the holdout loss means underfitting, well below it
   means overfitting. Runs go in `Artifacts\TrainRuns` (ignored by git).
-  `rescale=1`, the default, divides each regret by how much the seat's win chance typically changes over a deal
-  at that game score (`PayoffScale`, as Hearts.Train does since 3f48390), and `rescale=0` doesn't. The divisor
+  `scale` (100) and `rescale` (1) are Hearts.Generate's absolute and relative payoff scales, applied to unscaled
+  stores only; it refuses to change them for stores that are already scaled. `rescale=1` divides each regret by how
+  much the seat's win chance typically changes over a deal at that game score, and `rescale=0` doesn't. The divisor
   is the same for every action at an information set, so regret matching is unaffected. Without it, seats more
   than 40 points behind are 11% of samples but 0.3% of the loss, and models give up there: the champion
   (i007 retrained at dropout 0.1, e014) in the seat at 94 (others at 1, 26 and 9) got through the next deal under 100
   35% of the time, and 72% when told the score was 0-0-0-0. Run 2026-12-28 (seed 1, dropout 0.1, 40,000 games,
   against production): 0.2158 at epoch 8 against 0.1985 without rescaling, and 0.2056 against 0.1777 at epoch 5.
   From 94 the rescaled model shot the moon 5.8% of the time against 1.8%. Losses aren't comparable between scales.
+  The square root (`rescale=0.5`) scored 0.2184 in the same scenario (2026-12-29), level with 0.2158 for
+  `rescale=1` (±0.004 each), which was kept as the simpler of the two.
 
 Sample generation:
 
@@ -312,12 +325,14 @@ inputs before ad5bebe and the 1,144 since), not with `AdvantageSampleStore`, the
 samples against that reader. Beyond the header, file name (iteration, payoff level) and truncation, it
 decodes every sample into a deal state and checks it against the rules: cards in one place each, hand
 and trick sizes, passes, voids, deal and game scores, regrets only for legal actions and not all of
-one sign, and regrets within the payoff level's range (±52 for a deal, ±2 for a game). A game-level
+one sign, and regrets within the payoff level's range (±52 for a deal, ±2 for an unscaled game, ±24,250 for a scaled one). A game-level
 store must also have game scores other than 0-0-0-0, and a deal-level store must have none: a deal-level
 player ignores the game score, so its samples, and its inputs in play, always encode it as 0-0-0-0. The
 report says which payoff level the regrets look like: deal-level regrets are in points (typically about
-3, most beyond ±2), game-level regrets are in chances of winning (all within ±2, typically well under
-0.5). It warns when that disagrees with the name. At iteration 1, with no model, the strategy is uniform
+3, most beyond ±2), unscaled game-level regrets are in chances of winning (all within ±2, typically well under
+0.5), and scaled ones (since 536005e) are typically about 2. It warns when that disagrees with the name, and
+about unscaled game-level stores, which the current trainer can't use; it can't tell a deal-level store named
+as a game-level one by its regrets any more, only by its game scores. At iteration 1, with no model, the strategy is uniform
 random, so every sample's regrets sum to zero. Before 1c7e20b (2026-03-17), iteration 1 followed the
 heuristic player instead: regret against the one card it chose, so many of those regrets were zero and
 went unstored. **A change to `Encoding.fs` needs a new layout in `Layout.fs`**; the program warns when

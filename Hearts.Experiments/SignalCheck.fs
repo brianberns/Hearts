@@ -132,19 +132,21 @@ let run (storesArg : string) nSamples (modelArgs : string[]) =
             |> Array.map AdvantageSampleStore.openRead
     let encodings = Array.zeroCreate<byte> (nSamples * Encoding.packedSize)
     let regrets = Array.zeroCreate<float32> (nSamples * Model.outputSize)
+    let areScaled = stores |> Array.map PayoffScale.isScaled
     let rng = Random(11)
     Array.init nSamples (fun i ->
         let store = stores[i % stores.Length]
-        struct (store, rng.NextInt64 store.Count))
-        |> Array.Parallel.iteri (fun iRow (struct (store, iSample)) ->
-            AdvantageSampleStore.readPacked iSample encodings regrets iRow store)
+        struct (i % stores.Length, rng.NextInt64 store.Count))
+        |> Array.Parallel.iteri (fun iRow (struct (iStore, iSample)) ->
+            AdvantageSampleStore.readPacked iSample encodings regrets iRow stores[iStore]
+            if not areScaled[iStore] then PayoffScale.scaleRow 100f 1.0 encodings regrets iRow)
     for store in stores do store.Dispose()
     let positions = Array.Parallel.init nSamples (decode encodings)
     let factors = positions |> Array.Parallel.map (fun p -> PayoffScale.getFactor 1.0 p.GameScore)
     let targets =
         Array.Parallel.init nSamples (fun i ->
             positions[i].Legal
-                |> Array.map (fun c -> 100.0 * factors[i] * float regrets[i * Model.outputSize + c]))   // percentage points
+                |> Array.map (fun c -> float regrets[i * Model.outputSize + c]))
 
         // every regret should belong to a legal action
     let nStored = regrets |> Seq.where ((<>) 0f) |> Seq.length
