@@ -1,8 +1,6 @@
 /// How well advantage models fit the regrets in the stores in the given folder, by the leader's game
 /// score: MSE against predicting zero, correlation, and how often the model's best legal action is the
-/// target's best. A legal action is one with a stored regret. Game-level regrets are scaled as
-/// Hearts.Generate does, if the store isn't already, so models trained on unscaled regrets don't fit them.
-/// Runs on the CPU.
+/// target's best. A legal action is one with a stored regret. Runs on the CPU.
 module Hearts.Experiments.FitCheck
 
 open System
@@ -25,14 +23,12 @@ let run (storesArg : string) nSamples (modelPaths : string[]) =
                 if Directory.Exists path then Directory.GetFiles(path, "AdvantageSamples-*.bin") |> Array.sort
                 else [| path |])
             |> Array.map AdvantageSampleStore.openRead
-    let areScaled = stores |> Array.map PayoffScale.isScaled
     let rng = Random(5)
     let pairs = Array.init nSamples (fun _ -> let i = rng.Next(stores.Length) in struct (i, rng.NextInt64(stores[i].Count)))
     let encodings = Array.zeroCreate<byte> (nSamples * Encoding.packedSize)
     let targets = Array.zeroCreate<float32> (nSamples * Model.outputSize)
     pairs |> Array.Parallel.iteri (fun iRow (struct (iStore, iSample)) ->
-        AdvantageSampleStore.readPacked iSample encodings targets iRow stores[iStore]
-        if not areScaled[iStore] then PayoffScale.scaleRow 100f 1.0 encodings targets iRow)
+        AdvantageSampleStore.readPacked iSample encodings targets iRow stores[iStore])
     for store in stores do store.Dispose()
     use packed = torch.tensor(encodings, ReadOnlySpan [| int64 nSamples; int64 Encoding.packedSize |])
     use inputs = Encoding.unpackMany packed

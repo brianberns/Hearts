@@ -36,14 +36,13 @@
 ///        how well each model fits the stores' regrets, by leader score (stores: a folder, or store files and
 ///        folders separated by ";")
 ///    scalecheck <stores> <samples> <epochs> <scale> ...
-///        trains a fresh network on the GPU with the regrets evened out by game score, then multiplied by each scale
-///    signalcheck <store or folder;...> <samples> [raw:]<model> ...
-///        kinds of positions in which game-level models have learned nothing, from stored samples (raw: a model
-///        trained on regrets that weren't rescaled)
+///        trains a fresh network on the GPU with the regrets multiplied by each scale
+///    signalcheck <store or folder;...> <samples> <model> ...
+///        kinds of positions in which game-level models have learned nothing, from stored samples
 ///    trainrun <store root> <champion> <output folder> <seed> [key=value ...]
 ///        a repeatable training run on the GPU, then a duel against the champion (settings: data=2:5,3:6,...
 ///        for stores per iteration, samples, epochs, batch, lr, decay=none|cosine, dropout, hidden, layers,
-///        scale, rescale, games)
+///        games)
 module Hearts.Experiments.Program
 
 open System
@@ -75,5 +74,5 @@ let main argv =
         | args when args.Length >= 4 && args[0] = "signalcheck" -> SignalCheck.run args[1] (int args[2]) args[3..]; 0
         | args when args.Length >= 5 && args[0] = "trainrun" -> TrainRun.run args[1] args[2] args[3] (int args[4]) args[5..]; 0
         | _ ->
-            eprintfn "usage: Hearts.Experiments bench <model> <games> [torch threads] | benchmark <model> <seed> <games> | duel <challenger> <champion> <seed> <games> | switch <behind | highest> <threshold> <low model> <high model> <champion> <seed> <games> | sharpen <challenger> <champion> <seed> <games> [variation ...] | dealdiag <challenger> <champion> <seed> <deals> | scorediag <actor> <champion> <seed> <deals> | fromscore <model> <seed> <games> <score> <score> <score> <score> | tune <seed> <games> [variation ...] | wdata <model> <seed> <games> <output.csv> | wexact <data.csv> <gamescore | empirical> [output.bin] | wcurve <data.csv> <table.bin> <steps> [form ...] | packcheck <store folder> <samples> | fitcheck <stores> <samples> <model> ... | scalecheck <stores> <samples> <epochs> <scale> ... | signalcheck <stores> <samples> [raw:]<model> ... | trainrun <store root> <champion> <output folder> <seed> [key=value ...]"
+            eprintfn "usage: Hearts.Experiments bench <model> <games> [torch threads] | benchmark <model> <seed> <games> | duel <challenger> <champion> <seed> <games> | switch <behind | highest> <threshold> <low model> <high model> <champion> <seed> <games> | sharpen <challenger> <champion> <seed> <games> [variation ...] | dealdiag <challenger> <champion> <seed> <deals> | scorediag <actor> <champion> <seed> <deals> | fromscore <model> <seed> <games> <score> <score> <score> <score> | tune <seed> <games> [variation ...] | wdata <model> <seed> <games> <output.csv> | wexact <data.csv> <gamescore | empirical> [output.bin] | wcurve <data.csv> <table.bin> <steps> [form ...] | packcheck <store folder> <samples> | fitcheck <stores> <samples> <model> ... | scalecheck <stores> <samples> <epochs> <scale> ... | signalcheck <stores> <samples> <model> ... | trainrun <store root> <champion> <output folder> <seed> [key=value ...]"
             1

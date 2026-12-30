@@ -40,11 +40,6 @@ module TrainRun =
             HiddenSize : int
             HiddenLayers : int
 
-            /// How to scale the regrets in stores from before Hearts.Generate did so: its AbsolutePayoffScale
-            /// and RelativePayoffScale. Newer stores are used as they are.
-            Scale : float
-            Rescale : float
-
             DuelGames : int
         }
 
@@ -60,8 +55,6 @@ module TrainRun =
             Dropout = 0.1
             HiddenSize = AdvantageModel.standardHiddenSize
             HiddenLayers = 4
-            Scale = 100.0
-            Rescale = 1.0
             DuelGames = 40_000
         }
 
@@ -85,8 +78,6 @@ module TrainRun =
             | [| "dropout"; value |] -> { config with Dropout = float value }
             | [| "hidden"; value |] -> { config with HiddenSize = int value }
             | [| "layers"; value |] -> { config with HiddenLayers = int value }
-            | [| "scale"; value |] -> { config with Scale = float value }
-            | [| "rescale"; value |] -> { config with Rescale = float value }
             | [| "games"; value |] -> { config with DuelGames = int value }
             | _ -> failwith $"unknown setting: {arg}"
 
@@ -105,7 +96,7 @@ module TrainRun =
         }
         member this.Length = this.Weights.Length
 
-    let private read config (areScaled : bool[]) (stores : AdvantageSampleStore[]) (pairs : struct (int16 * int)[]) =
+    let private read (stores : AdvantageSampleStore[]) (pairs : struct (int16 * int)[]) =
         let subBatch =
             {
                 Encodings = Array.zeroCreate (pairs.Length * Encoding.packedSize)
@@ -116,9 +107,6 @@ module TrainRun =
             |> Array.Parallel.iteri (fun iRow (struct (iStore, iSample)) ->
                 let store = stores[int iStore]
                 AdvantageSampleStore.readPacked (int64 iSample) subBatch.Encodings subBatch.Regrets iRow store
-                if not areScaled[int iStore] then
-                    PayoffScale.scaleRow
-                        (float32 config.Scale) config.Rescale subBatch.Encodings subBatch.Regrets iRow
                 subBatch.Weights[iRow] <- sqrt (float32 store.Iteration))   // squared by the MSE
         subBatch
 
@@ -226,12 +214,7 @@ module TrainRun =
 
             // index the samples, setting aside the same ones whatever the seed
         let stores = openStores storeRoot config
-        let areScaled = stores |> Array.map PayoffScale.isScaled
-        let nScaled = areScaled |> Array.where id |> Array.length
-        printfn $"{nScaled} stores already scaled, {stores.Length - nScaled} to scale here"
-        if nScaled > 0 && (config.Scale <> defaultConfig.Scale || config.Rescale <> defaultConfig.Rescale) then
-            failwith "scale and rescale can't be changed for stores that are already scaled"
-        let read = read config areScaled stores
+        let read = read stores
         let pairs = indexSamples stores
         Random(20261223).Shuffle(pairs.AsSpan())
         let nHoldout = min maxHoldout (pairs.Length / 100)
