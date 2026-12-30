@@ -39,8 +39,8 @@ type Settings =
         AbsolutePayoffScale : float
 
         /// Relative scaling factor for game-level payoffs. When set
-        /// to 1.0, this makes makes each deal equally important for
-        /// each player, regardless of score, so the model learns from
+        /// to 1.0, this makes each deal equally important for each
+        /// player, regardless of score, so the model learns from
         /// every deal instead of mostly from the high-stakes ones.
         /// Set to 0.0 to disable, or any value in between.
         RelativePayoffScale : float
