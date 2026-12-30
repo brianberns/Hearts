@@ -1,4 +1,4 @@
-﻿/// Experiments with Hearts players, models and training data (see AGENTS.md for what each has found).
+﻿/// Experiments with Hearts players, models and training data.
 ///
 ///    bench <model> <games> [torch threads]
 ///        times the model, model at South vs three Killer, at 1, 2, 4, 8 and all cores' threads, and checks
