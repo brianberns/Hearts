@@ -34,9 +34,10 @@ does (see Hearts Arena, below), so that they can be compared line by line.
 | Moon shot | the shooter may subtract 26 instead | always adds 26 to each opponent |
 | Tie for low at 100 or more | every tied player wins | play continues |
 
-`Rules.arena` is what everything plays by, including sample generation, tournaments and the web app. It is Hearts
-Arena's `std-1` (<https://hearts-arena.snowfrog.dev/guide/rules>). Under it, a moon shot can lose the game for the
-shooter.
+`Rules.arena` is what sample generation, training and tournaments play by. It is Hearts Arena's `std-1`
+(<https://hearts-arena.snowfrog.dev/guide/rules>). Under it, a moon shot can lose the game for the shooter. The web
+app is the exception: it plays by `Rules.killer` (`Rules.web`, in the client), though its model was trained on
+`Rules.arena`.
 
 ## Players and tournaments
 
