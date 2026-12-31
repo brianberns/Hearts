@@ -25,7 +25,7 @@ module AdvantageModel =
 
     /// Hearts API.
     let heartsApi dir =
-        let rng = Random(0)
+        let rng = Random.Shared
         let model = connect dir
         model.eval()
         {
