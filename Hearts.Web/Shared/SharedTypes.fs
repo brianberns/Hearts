@@ -2,11 +2,6 @@
 
 open Hearts
 
-module Rules =
-
-    /// Rules used by the web app.
-    let web = Rules.arena
-
 type IHeartsApi =
     {
         /// Chooses an action for the given info set.

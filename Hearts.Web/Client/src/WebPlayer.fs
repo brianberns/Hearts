@@ -1,5 +1,6 @@
 ﻿namespace Hearts.Web.Client
 
+open Hearts
 open Hearts.Web
 
 module Remoting =
@@ -35,6 +36,11 @@ module Remoting =
                     failwith exn.Message   // is there a better way to handle this?
                     return Array.empty
         }
+
+module Rules =
+
+    /// Rules used by the web app.
+    let web = Rules.killer   // maintain preferred rules, even if the client wasn't trained with them
 
 /// Plays Hearts by calling a remote server.
 module WebPlayer =
