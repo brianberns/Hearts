@@ -9,11 +9,11 @@
     "css-loader": "^7.1.5",
     "style-loader": "^4.0.0",
     "webpack": "^5.114.5",
-    "webpack-cli": "^7.3.4",
+    "webpack-cli": "^8.0.0",
     "webpack-dev-server": "^6.5.0"
   },
   "version": "1.0.0",
   "dependencies": {
-    "jquery": "^3.8.0"
+    "jquery": "^4.1.0"
   }
 }

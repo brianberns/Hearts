@@ -1,4 +1,5 @@
 var path = require("path");
+var webpack = require("webpack");
 
 module.exports = {
     mode: "development",
@@ -18,11 +19,9 @@ module.exports = {
             }
         ]
     },
-    resolve: {
-        alias: {
-            jquery: "jquery/src/jquery"   // important - can't import jQuery from dist folder
-        }
-    },
+    plugins: [
+        new webpack.ProvidePlugin({ $: ["jquery", "default"] })   // jQuery 4 no longer creates a global $
+    ],
     module: {
         rules: [
             {
