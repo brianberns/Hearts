@@ -18,10 +18,10 @@
     <PackageReference Include="Suave" Version="3.7.2">
       <ExcludeAssets>runtime</ExcludeAssets>
     </PackageReference>
-    <PackageReference Include="TorchSharp" Version="0.105.2">
+    <PackageReference Include="TorchSharp" Version="0.107.0">
       <ExcludeAssets>runtime;native</ExcludeAssets>
     </PackageReference>
-    <PackageReference Include="TorchSharp-cpu" Version="0.105.2">
+    <PackageReference Include="TorchSharp-cpu" Version="0.107.0">
       <ExcludeAssets>runtime;native</ExcludeAssets>
     </PackageReference>
     <PackageReference Update="FSharp.Core">
