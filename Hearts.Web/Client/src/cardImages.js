@@ -1,6 +1,6 @@
 // Address of each card image, by file name without extension (e.g. "QS" or "Back").
 const modules = import.meta.glob(
-    "../../Client/src/assets/card_images/*.svg",
+    "./assets/card_images/*.svg",
     { eager: true, query: "?url", import: "default" });
 
 const images = Object.fromEntries(

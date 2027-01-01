@@ -1,9 +1,22 @@
-﻿body {
-    background-color: #4a8468;
-    color: #f5f0e4;
-    font-family: sans-serif;
-    width: 800px;
-    margin-left: 30px;
+body {
+    max-width: 800px;
+    margin: 0;
+    padding: 16px max(20px, env(safe-area-inset-right)) 32px max(20px, env(safe-area-inset-left));
+    background-color: #2f5e49;
+    color: #f7f2e6;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    font-size: 17px;
+    line-height: 1.5;
+    -webkit-text-size-adjust: 100%;
+}
+
+.in-game #play {
+    display: none;
+}
+
+h1 {
+    font-size: 28px;
+    line-height: 1.2;
 }
 
 a {

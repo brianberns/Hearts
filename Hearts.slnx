@@ -16,9 +16,8 @@
   <Project Path="Hearts.PlayModel/Hearts.PlayModel.fsproj" />
   <Project Path="Hearts.Train/Hearts.Train.fsproj" />
   <Project Path="Hearts.ValidateSamples/Hearts.ValidateSamples.fsproj" />
-  <Project Path="Hearts.Web/Client/src/Hearts.Web.Client.fsproj" />
   <Project Path="Hearts.Web/Harness/Hearts.Web.Harness.fsproj" />
-  <Project Path="Hearts.Web/NewClient/src/Hearts.Web.NewClient.fsproj" />
+  <Project Path="Hearts.Web/Client/src/Hearts.Web.Client.fsproj" />
   <Project Path="Hearts.Web/Server/Hearts.Web.Server.fsproj" />
   <Project Path="Hearts/Hearts.fsproj" />
   <Project Path="Performance/Performance.fsproj" Id="d19d6f87-0c26-4647-a438-5ee129f39ab8" />
