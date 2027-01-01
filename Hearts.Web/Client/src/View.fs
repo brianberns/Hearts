@@ -23,13 +23,30 @@ module Pace =
 
     /// Time for a card to move, in milliseconds.
     let moveTime speed =
-        600 - speed |> max 100 |> min 600
+        600 - speed |> max 100 |> min 1200
 
     /// Adjusts a pause, given for the default speed.
     let pause speed milliseconds =
         float milliseconds * float (moveTime speed) / 300.0
             |> int
             |> max (moveTime speed)
+
+    /// Largest slider position. (The smallest is 0.)
+    let maxPosition = 500
+
+    /// Speed at and above which the slider's position is the speed itself. Below it, each step
+    /// of the slider changes the speed by three, to make room for very slow play.
+    let private defaultSpeed = (Settings.create ()).AnimationSpeed
+
+    /// Speed at the given slider position.
+    let ofPosition position =
+        if position >= defaultSpeed then position
+        else defaultSpeed - 3 * (defaultSpeed - position)
+
+    /// Slider position for the given speed.
+    let toPosition speed =
+        if speed >= defaultSpeed then speed
+        else defaultSpeed - (defaultSpeed - speed) / 3
 
 module View =
 
@@ -490,9 +507,9 @@ module View =
                     Html.input [
                         prop.type' "range"
                         prop.min 0
-                        prop.max 500
-                        prop.value (speed : int)
-                        prop.onChange (fun (value : float) -> setSpeed (int value))
+                        prop.max Pace.maxPosition
+                        prop.value (Pace.toPosition speed)
+                        prop.onChange (fun (value : float) -> setSpeed (Pace.ofPosition (int value)))
                     ]
                 ]
             ]
