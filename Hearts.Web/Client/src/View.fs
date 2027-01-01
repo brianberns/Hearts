@@ -520,12 +520,66 @@ module View =
                 prop.onClick (fun _ -> setSheet (Some Sheet.Rules))
                 prop.text "Rules"
             ]
+            Html.span [
+                prop.key "separator"
+                prop.className "separator"
+                prop.ariaHidden true
+                prop.text "|"
+            ]
             Html.a [
                 prop.key "source"
                 prop.href "https://github.com/brianberns/Hearts"
                 prop.target "_blank"
                 prop.rel "noopener"
-                prop.text "Source code & documentation"
+                prop.text "Source code"
+            ]
+        ]
+
+    /// The direction of the pass, and whether hearts are broken, on the current deal.
+    let private status (table : Table) =
+        let deal = table.Game.Deal.ClosedDeal
+        let arrow, pass =
+            match deal.ExchangeDirection with
+                | ExchangeDirection.Hold -> "", "No pass"
+                | dir ->
+                    let arrow =
+                        match dir with
+                            | ExchangeDirection.Left -> "←"
+                            | ExchangeDirection.Right -> "→"
+                            | _ -> "↑"
+                    arrow, $"Pass {directionName dir}"
+        Html.div [
+            prop.className "status"
+            prop.children [
+                Html.span [
+                    prop.className "pass"
+                    prop.children [
+                        if arrow <> "" then
+                            Html.span [
+                                prop.className "arrow"
+                                prop.ariaHidden true
+                                prop.text arrow
+                            ]
+                        Html.span pass
+                    ]
+                ]
+                Html.span [
+                    prop.className [
+                        "hearts"
+                        if deal.HeartsBroken then "broken"
+                    ]
+                    prop.title (
+                        if deal.HeartsBroken then "Hearts are broken"
+                        else "Hearts are not broken")
+                    prop.children [
+                        Html.span [
+                            prop.className "heart"
+                            prop.ariaHidden true
+                            prop.text (string (Suit.toChar Suit.Hearts))
+                        ]
+                        Html.span (if deal.HeartsBroken then "Broken" else "Not broken")
+                    ]
+                ]
             ]
         ]
 
@@ -554,11 +608,14 @@ module View =
             prop.children [
 
                 Html.header [
-                    prop.style [ style.custom ("height", $"{Layout.barHeight}px") ]
+                    if layout.IsCompact then
+                        prop.style [ style.custom ("height", $"{Layout.barHeight}px") ]
                     prop.children [
                         if layout.IsCompact then
                             opener "Menu" Menu sheetOpt setSheet
+                            status table
                         else
+                            status table
                             Html.nav (menu speed setSpeed setSheet)
                         if not layout.IsPanelDocked then
                             opener "Details" Details sheetOpt setSheet

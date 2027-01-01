@@ -43,7 +43,7 @@ button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
 button:disabled { cursor: default; }
 :focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
 
-/* bar at the top */
+/* bar at the top of a phone's screen, or panel in the corner of a larger one */
 
 header {
     display: flex;
@@ -51,6 +51,37 @@ header {
     justify-content: space-between;
     padding: 0 max(12px, var(--safe-right)) 0 max(12px, var(--safe-left));
 }
+
+.roomy header {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    width: 240px;
+    padding: 3px 12px;
+    border-radius: 10px;
+    background: var(--shade);
+}
+
+.roomy header nav { display: contents; }
+/* every row has the same height */
+.roomy header .status, .roomy header label { width: 100%; height: 32px; }
+.roomy header .status { justify-content: space-between; }
+.roomy header input { flex: 1; min-width: 0; }
+
+/* the deal's pass direction, and whether hearts are broken: dim until they are */
+.status { display: flex; align-items: center; gap: 14px; font-size: 15px; line-height: 1.3; white-space: nowrap; }
+.pass, .hearts { display: inline-flex; align-items: center; gap: 5px; }
+.arrow { color: var(--gold); font-size: 17px; font-weight: 700; line-height: 1; }
+.hearts { color: rgba(255, 255, 255, 0.65); }
+.heart { color: #ff9d9d; font-size: 18px; line-height: 1; opacity: 0.45; }
+.hearts.broken { color: var(--gold); font-weight: 600; }
+.hearts.broken .heart { opacity: 1; }
+
+/* on a phone's side, North's name is in the middle of the bar */
+.compact .status { font-size: 14px; }
+.one-row.compact .status { margin-left: auto; margin-right: 14px; gap: 10px; }
 
 header a, .link {
     display: inline-flex;
@@ -65,9 +96,13 @@ header a, .link {
     text-underline-offset: 3px;
 }
 
-nav { display: flex; align-items: center; gap: 24px; }
+/* links are side by side, with Details at the far end */
+.roomy header .link, .roomy header a { min-height: 0; height: 32px; padding: 0; }
+.roomy header > .link { margin-left: auto; }
+.separator { margin: 0 10px; opacity: 0.5; }
+.menu .separator { display: none; }
 header label, .menu label { display: inline-flex; align-items: center; gap: 10px; font-size: 15px; }
-input[type=range] { accent-color: var(--gold); width: 130px; height: 32px; }
+input[type=range] { accent-color: var(--gold); width: 130px; height: 28px; }
 
 /* players */
 
@@ -214,7 +249,7 @@ main > .plate {
     background: var(--shade);
 }
 
-.docked .score { top: 52px; bottom: auto; left: 12px; }
+.docked .score { top: 12px; bottom: auto; left: 12px; }
 .docked .played { left: 12px; }
 .docked .voids { right: 12px; }
 

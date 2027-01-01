@@ -70,8 +70,17 @@ type CardBox =
 
 module Layout =
 
-    /// Height of the bar at the top of the screen.
+    /// Height of the bar at the top of a phone's screen. (A larger screen has a panel in the
+    /// corner instead.)
     let barHeight = 44.0
+
+    /// Space taken by the panel in the top right corner of a larger screen, including the gap
+    /// around it. (Its actual size is set by style.css.)
+    let private cornerWidth, private cornerHeight = 258.0, 122.0
+
+    /// Top of the area for cards.
+    let private getTableTop isCompact =
+        if isCompact then barHeight else 12.0
 
     /// Size of another player's cards, relative to the user's.
     let private otherScale = 0.6
@@ -134,9 +143,10 @@ module Layout =
             TrickCenter =
                 insets.Left + usableWidth / 2.0,
                 let top =
-                    if not isCompact then barHeight + cardHeight * 0.75
-                    elif numRows = 2 then barHeight + 40.0
-                    else barHeight
+                    getTableTop isCompact
+                        + (if not isCompact then cardHeight * 0.75
+                           elif numRows = 2 then 40.0
+                           else 0.0)
                 (top + promptTop) / 2.0
         }
 
@@ -161,7 +171,7 @@ module Layout =
                 centerX, barHeight + 22.0
             | Seat.North ->
                 centerX,
-                barHeight + layout.CardHeight * (0.06 + otherScale)
+                getTableTop false + layout.CardHeight * otherScale
                     + plateGap + plateHalfHeight
             | _ -> centerX, layout.HandTop
 
@@ -214,12 +224,18 @@ module Layout =
         let x = passerX + fractionX * (receiverX - passerX)
         let y = passerY + fractionY * (receiverY - passerY)
 
-            // don't cover North's name or the prompt
+            // don't cover North's name, the corner panel or the prompt
         let halfHeight = scale * layout.CardHeight / 2.0
         let top =
             if isAcross then
                 snd (platePosition layout Seat.North) + plateHalfHeight + 8.0
-            else barHeight
+            else
+                let isInCorner =
+                    not layout.IsCompact
+                        && set [ passer; receiver ] = set [ Seat.North; Seat.East ]
+                        && x + 0.55 * layout.CardWidth > layout.Width - cornerWidth
+                if isInCorner then cornerHeight
+                else getTableTop layout.IsCompact
         let bottom = layout.PromptTop - 4.0
         x, y |> max (top + halfHeight) |> min (bottom - halfHeight)
 
