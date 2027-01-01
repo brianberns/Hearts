@@ -170,14 +170,30 @@ module App =
         let speed, setSpeed = React.useState currentSpeed
         let sheetOpt, setSheet = React.useState (None : Option<Sheet>)
 
-            // follow the size of the window
+            // follow the size of the window, which can be wrong at first on a phone or tablet (e.g.
+            // while its keyboard is still open from typing the address), and then change without
+            // a resize event from the window itself
         React.useEffectOnce(fun () ->
+            let viewport = window?visualViewport
+            let measure () =
+                let isZoomed = not (isNullOrUndefined viewport) && viewport?scale > 1.01
+                if not isZoomed then setLayout (getLayout ())   // zooming in isn't a change of size
             let resize (_ : Event) =
-                setLayout (getLayout ())
-                window.setTimeout(
-                    (fun () -> setLayout (getLayout ())), 400) |> ignore   // a phone can take a moment to settle
-            window.addEventListener("resize", resize)
-            fun () -> window.removeEventListener("resize", resize))
+                measure ()
+                window.setTimeout(measure, 400) |> ignore       // a phone can take a moment to settle
+            let targets : EventTarget list =
+                if isNullOrUndefined viewport then [ window ]
+                else [ window; unbox<EventTarget> viewport ]
+            for target in targets do
+                target.addEventListener("resize", resize)
+            window.addEventListener("pageshow", resize)
+            let timers =
+                [ for wait in [ 0; 400; 1500 ] -> window.setTimeout(measure, wait) ]
+            fun () ->
+                for target in targets do
+                    target.removeEventListener("resize", resize)
+                window.removeEventListener("pageshow", resize)
+                List.iter window.clearTimeout timers)
 
         let changeSpeed speed =
             saveSpeed speed
