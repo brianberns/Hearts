@@ -7,7 +7,7 @@ open Feliz
 open PlayingCards
 open Hearts
 
-/// A sheet that covers part of a small screen.
+/// A sheet that covers part of the screen.
 type Sheet =
 
     /// Settings and links.
@@ -15,6 +15,9 @@ type Sheet =
 
     /// Score, cards played and voids.
     | Details
+
+    /// Rules of the game.
+    | Rules
 
 module Pace =
 
@@ -478,7 +481,7 @@ module View =
             | None -> ""
 
     /// Settings and links.
-    let private menu speed setSpeed =
+    let private menu speed setSpeed setSheet =
         [
             Html.label [
                 prop.key "speed"
@@ -493,10 +496,11 @@ module View =
                     ]
                 ]
             ]
-            Html.a [
+            Html.button [
                 prop.key "rules"
-                prop.href "rules.html"
-                prop.target "_blank"
+                prop.type' "button"
+                prop.className "link"
+                prop.onClick (fun _ -> setSheet (Some Sheet.Rules))
                 prop.text "Rules"
             ]
             Html.a [
@@ -538,7 +542,7 @@ module View =
                         if layout.IsCompact then
                             opener "Menu" Menu sheetOpt setSheet
                         else
-                            Html.nav (menu speed setSpeed)
+                            Html.nav (menu speed setSpeed setSheet)
                         if not layout.IsPanelDocked then
                             opener "Details" Details sheetOpt setSheet
                     ]
@@ -582,8 +586,11 @@ module View =
 
                 match sheetOpt with
                     | Some sheet when
-                        (if sheet = Menu then layout.IsCompact
-                         else not layout.IsPanelDocked) ->
+                        (match sheet with
+                            | Menu -> layout.IsCompact
+                            | Details -> not layout.IsPanelDocked
+                            | Sheet.Rules -> true) ->
+                        let name = (string sheet).ToLower()
                         Html.div [
                             prop.className "backdrop sheet"
                             prop.onClick (fun e ->
@@ -592,15 +599,22 @@ module View =
                                 if e.key = "Escape" then setSheet None)
                             prop.children [
                                 Html.aside [
-                                    prop.className (if sheet = Menu then "menu" else "details")
+                                    prop.className name
                                     prop.role "dialog"
                                     prop.custom ("aria-modal", true)
-                                    prop.ariaLabel (if sheet = Menu then "Menu" else "Details")
+                                    prop.ariaLabel name
                                     prop.children [
-                                        if sheet = Menu then
-                                            yield! menu speed setSpeed
-                                        else
-                                            yield! details table
+                                        match sheet with
+                                            | Menu ->
+                                                yield! menu speed setSpeed setSheet
+                                            | Details ->
+                                                yield! details table
+                                            | Sheet.Rules ->
+                                                Html.iframe [
+                                                    prop.key "rules"
+                                                    prop.src "rules.html"
+                                                    prop.title "Rules of Hearts"
+                                                ]
                                         Html.button [
                                             prop.key "close"
                                             prop.type' "button"

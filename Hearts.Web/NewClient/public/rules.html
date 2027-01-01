@@ -5,10 +5,14 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <link rel="stylesheet" type="text/css" href="rules.css" />
+    <script>
+        // the game shows this page over itself, where a link to the game makes no sense
+        if (window.self !== window.top) document.documentElement.classList.add("in-game");
+    </script>
 </head>
 <body>
     <h1 id="rules-of-hearts">Rules of Hearts</h1>
-    <h2><a href="/Hearts">Play Hearts here!</a></h2>
+    <h2 id="play"><a href="/Hearts">Play Hearts here!</a></h2>
     <h2 id="players">Players</h2>
     <p>Four players, conventionally named West, North, East, and South.</p>
     <h2 id="cards">Cards</h2>

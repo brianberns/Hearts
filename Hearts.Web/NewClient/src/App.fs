@@ -5,6 +5,7 @@ open System
 open Browser
 open Browser.Types
 open Elmish
+open Fable.Core.JsInterop
 open Feliz
 open Feliz.UseElmish
 
@@ -142,8 +143,22 @@ module App =
     let private withCommands (table, effects) =
         table, effects |> List.map perform |> Cmd.batch
 
+    /// Measures the edges of the screen that are covered by the phone. (Only CSS knows, so
+    /// the style sheet gives them to the document as scroll padding.)
+    let private getInsets () =
+        let style = window?getComputedStyle(document.documentElement)
+        let parse (str : string) =
+            match Double.TryParse(str.Replace("px", "")) with
+                | true, value -> value
+                | _ -> 0.0
+        {
+            Left = parse style?scrollPaddingLeft
+            Right = parse style?scrollPaddingRight
+            Bottom = parse style?scrollPaddingBottom
+        }
+
     let private getLayout () =
-        Layout.create window.innerWidth window.innerHeight
+        Layout.create window.innerWidth window.innerHeight (getInsets ())
 
     [<ReactComponent>]
     let Main () =
@@ -157,7 +172,10 @@ module App =
 
             // follow the size of the window
         React.useEffectOnce(fun () ->
-            let resize (_ : Event) = setLayout (getLayout ())
+            let resize (_ : Event) =
+                setLayout (getLayout ())
+                window.setTimeout(
+                    (fun () -> setLayout (getLayout ())), 400) |> ignore   // a phone can take a moment to settle
             window.addEventListener("resize", resize)
             fun () -> window.removeEventListener("resize", resize))
 

@@ -2,12 +2,24 @@ namespace Hearts.Web.Client
 
 open Hearts
 
+/// Edges of the screen that are covered by the phone itself (e.g. an iPhone's island), in
+/// pixels.
+type Insets =
+    {
+        Left : float
+        Right : float
+        Bottom : float
+    }
+
 /// Where things go on a screen of a given size, in pixels.
 type Layout =
     {
         /// Size of the screen.
         Width : float
         Height : float
+
+        /// Edges to avoid.
+        Insets : Insets
 
         /// Is this a phone, or another small window?
         IsCompact : bool
@@ -80,7 +92,8 @@ module Layout =
     let private ratio = 88.0 / 63.0
 
     /// Lays out a screen of the given size.
-    let create (width : float) (height : float) =
+    let create (width : float) (height : float) insets =
+        let usableWidth = width - insets.Left - insets.Right
         let isCompact = width < 760.0 || height < 520.0
         let isPanelDocked = not isCompact && width >= 1180.0
         let numRows = if isCompact && width < 600.0 then 2 else 1
@@ -98,7 +111,7 @@ module Layout =
         let handTop =
             let handHeight =
                 cardHeight * (1.0 + rowStep * float (numRows - 1))
-            height - margin - handHeight
+            height - max margin (insets.Bottom - margin) - handHeight
         let raise = cardHeight * (if isCompact then 0.12 else 0.16)
         let promptHeight, promptGap =
             if isCompact && numRows = 1 then 52.0, 4.0   // not much room
@@ -107,6 +120,7 @@ module Layout =
         {
             Width = width
             Height = height
+            Insets = insets
             IsCompact = isCompact
             IsPanelDocked = isPanelDocked
             CardWidth = cardWidth
@@ -118,7 +132,7 @@ module Layout =
             PromptTop = promptTop
             PromptHeight = promptHeight
             TrickCenter =
-                width / 2.0,
+                insets.Left + usableWidth / 2.0,
                 let top =
                     if not isCompact then barHeight + cardHeight * 0.75
                     elif numRows = 2 then barHeight + 40.0
@@ -139,8 +153,8 @@ module Layout =
             elif layout.NumRows = 1 then 72.0   // name and score are side by side
             else 44.0
         match seat with
-            | Seat.West -> sideX, sideY
-            | Seat.East -> layout.Width - sideX, sideY
+            | Seat.West -> layout.Insets.Left + sideX, sideY
+            | Seat.East -> layout.Width - layout.Insets.Right - sideX, sideY
             | Seat.North when layout.IsCompact && layout.NumRows = 1 ->
                 centerX, barHeight / 2.0
             | Seat.North when layout.IsCompact ->
@@ -162,12 +176,12 @@ module Layout =
 
         let step =
             let room =
-                layout.Width
+                layout.Width - layout.Insets.Left - layout.Insets.Right
                     - 2.0 * (if layout.IsPanelDocked then panelWidth else margin)
                     - layout.CardWidth
             let largest = if layout.IsCompact then 1.04 else 0.62
             min (layout.CardWidth * largest) (room / float (max 1 (count - 1)))
-        layout.Width / 2.0
+        fst layout.TrickCenter
             + step * (float i - float (count - 1) / 2.0),
         layout.HandTop
             + layout.CardHeight * (0.5 + layout.RowStep * float row)
@@ -192,7 +206,7 @@ module Layout =
             else 2.0 / 3.0, 2.0 / 3.0              // not halfway, where all the paths cross
         let handCenter seat =
             if seat = Table.user then
-                layout.Width / 2.0,
+                fst layout.TrickCenter,
                 layout.HandTop + layout.CardHeight / 2.0
             else otherCard layout seat 0 1
         let passerX, passerY = handCenter passer
