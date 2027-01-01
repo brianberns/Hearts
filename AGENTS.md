@@ -13,8 +13,11 @@ code is right, and this file should be fixed.
   (`TorchSharp-cuda-windows` / `-linux`). `TorchSharp-cpu` would overwrite the CUDA DLLs in `Artifacts`.
 - `PlayingCards` and `Fable.Remoting.Suave` are git submodules.
 - Keep every project in `Hearts.slnx`, so that a change that breaks one shows up in the solution build.
-- `Hearts.Web/Client` is compiled by Fable. Its `.fsproj` lists the core `Hearts` and `PlayingCards` files it
-  links, in compile order, so a new or reordered core file must be mirrored there.
+- `Hearts.Web/Client` and `Hearts.Web/NewClient` (its intended replacement) are compiled by Fable. Each `.fsproj` lists
+  the core `Hearts` and `PlayingCards` files it links, in compile order, so a new or reordered core file must be
+  mirrored in both. `NewClient` also links four source files and the card images from `Client`.
+- In `NewClient`, nothing that the user sees may depend on another player's hidden cards, including which card of a
+  hand moves. `Table.fs` therefore passes and plays them all from the same end of the hand.
 - There is no unit test project. Check changes with Debug builds (which run the assertions), tournaments, and
   the checks described below.
 

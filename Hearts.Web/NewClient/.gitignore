@@ -1,0 +1,7 @@
+node_modules/
+dist/
+*.fs.js
+*.fs.js.map
+fable_modules/
+bin/
+obj/
